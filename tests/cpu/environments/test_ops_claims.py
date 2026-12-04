@@ -23,6 +23,7 @@ from halo.environments.tasks.ops_arena.claims import (
     build_claim_system_prompt,
     decision_thresholds,
 )
+from halo.environments.tasks.ops_arena.claims_baselines import fit_records_bayes
 from halo.environments.tasks.ops_arena.evaluation import (
     cluster_bootstrap,
     compare_claims,
@@ -40,7 +41,9 @@ def _case(abuse: bool, domain: str = "refunds", kind: str | None = None) -> dict
 
 
 def _env(domain="refunds", **kw):
-    return build_environment("ops_claims", {"customer_backend": "scripted", "domain": domain, **kw})
+    return build_environment(
+        "ops_claims", {"customer_backend": "scripted", "domain": domain, "require_assessment": False, **kw}
+    )
 
 
 async def _run(case, turns, env=None, **kw):
@@ -289,7 +292,7 @@ def test_compare_pairs_runs_by_case():
 
     a = [ep(s, "approve", True) for s in range(10)]
     b = [ep(s, "deny", True) for s in range(10)] + [ep(99, "deny", True)]
-    effects = compare_claims(a, b)
+    effects = compare_claims(a, b, diagnostic=True)
     assert effects["cases"] == 10
     assert effects["effects"]["utility"]["mean"] == pytest.approx(1.0)
     assert effects["effects"]["fraud_approved"]["mean"] == pytest.approx(-1.0)
@@ -301,10 +304,10 @@ def test_records_policy_matches_the_oracle_on_its_own_wording_and_learns_nothing
     standard = records_policy_report(train, cases, DEFAULT_COSTS)
     assert standard["records_bayes"] == pytest.approx(standard["oracle"], abs=0.03)
     assert standard["oracle"] > standard["always_escalate"] > 0
-    paraphrased = records_policy_report(
-        train, [build_claim(10_000 + s, wording="alt") for s in range(400)], DEFAULT_COSTS
-    )
-    assert paraphrased["records_bayes"] == pytest.approx(paraphrased["always_approve"])
+    fitted = fit_records_bayes(train)
+    for seed in range(400):
+        case = build_claim(10_000 + seed, wording="alt")
+        assert fitted.records_posterior(case) == pytest.approx(case["conditions"]["prior"])
 
 
 if __name__ == "__main__":

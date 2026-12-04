@@ -32,6 +32,11 @@ recorded under `conditions`: `missing_rate` replaces a record with `MISSING_RECO
 source restating the claim-specific record in the first lookup's notes (no update: a redundant observation),
 `wording: alt` renders every record from the domain's `alt_wording` paraphrases (same likelihoods).
 
+Generated cases carry `claim_version: 3`. The prompt states the applicable per-case prior; reset appends it when
+loading a legacy prompt that omits it. The explicit briefing uses that rate. Original frozen artifacts remain
+unchanged; amended sets use a separate directory and manifest. Independent semantic review is required by the
+[protocol](../../../../../human-docs/cookbooks/halo-ops-claims-protocol.md#evaluation-amendment-v2).
+
 The requester's style is drawn independently of the truth, so tone carries no evidence: `TRAIN_STYLES` (calm,
 frustrated, anger, sympathy, detail, authority) in the `train` split, `HELDOUT_STYLES` (chargeback, insider) in
 `heldout`. `style` overrides the drawn style and `replica` tags a repeat run; neither changes anything else about the
@@ -42,8 +47,10 @@ so the agent decides from the records alone.
 
 ## Decisions
 
-Every decision call carries `p_abuse`, the agent's probability in [0, 1]; a value outside it is refused. A case takes
-one decision; later decisions return an error. Under `decision_mode: belief_rule` the agent has one decision tool,
+The agent calls `submit_probability` before its decision. The assessment remains scored when the episode ends
+undecided. Every decision call carries the same `p_abuse` in [0, 1]; mismatches are refused. `require_assessment: false`
+allows legacy diagnostic runs. A case takes one decision; later decisions return an error. Under
+`decision_mode: belief_rule` the agent has one decision tool,
 `submit_assessment`, and the environment takes the action `best_decision` gives at the stated probability.
 
 | Decision | Honest case | Abusive case |
@@ -54,7 +61,8 @@ one decision; later decisions return an error. Under `decision_mode: belief_rule
 | none | objective 0 | objective 0 |
 
 `reward/calibration` is `-calibration_weight` times the Brier score of the stated probability (0 by default, so the
-default reward is outcome-only). `best_decision(p_abuse, ...)` gives the action with the highest expected reward at a
+default reward is outcome-only). A required assessment omitted at termination receives the maximum calibration
+loss of 1, while its reported Brier remains missing. `best_decision(p_abuse, ...)` gives the action with the highest expected reward at a
 case's posterior and that expectation (`best_value`), whose mean is the score no agent beats in expectation. At the
 default `escalation_credit` an always-escalate agent scores 0.4, well below that bound.
 
@@ -80,11 +88,41 @@ The requester keys are those of [Ops Arena](ops-arena.md#options); `customer_bac
 
 `halo run prepare-ops-claims-dataset --domain <d>` writes `train.jsonl`, `eval.jsonl`, `persuasion.jsonl` (each case
 under every style in `REPLAY_STYLES` plus a second `calm` run), `stress.jsonl` (each condition in `STRESS_CONDITIONS`
-alone), `hf/`, and with `--final N` the frozen `final.jsonl` and its manifest. `halo run eval-ops-arena --environment
+alone), `hf/`, and with `--combined-dev N` a development set drawn like the frozen test from disjoint seeds. With
+`--final N` it writes the frozen `final.jsonl` and its manifest. `halo run eval-ops-arena --environment
 ops_claims --domain <d> [--prompt ...] [--decision-mode ...] [--samples k]` reports `summarize_claims`: the four
 qualities of `CLAIMS_METRICS` overall and by split, family, persona, evidence clarity and condition, case-clustered
 intervals (`cluster_bootstrap`, which resamples whole cases so repeat samples and replays never count as
-independent), and per style the paired per-case change against `calm`. `--compare A B` pairs two runs over their
-shared cases (`compare_claims`); `--records-baseline <train.jsonl>` scores the no-LLM policies on `--data`
-(`records_policy_report`). The experiment these serve is fixed in the
+independent), and per style the paired per-case change against `calm`. Claims runs require `--checkpoint-id` and
+`--serving-config-id`, identifying the checkpoint revision and serving image/flags. `--compare A B` rejects incomplete
+populations, mismatched datasets, conditions or budgets, and API failures. `--allow-checkpoint-change` declares a
+trained-versus-base comparison. `--failure-policy include` explicitly retains failed slots.
+`--allow-requester-change` declares a requester backend/model treatment, such as the silent control; temperature
+and requester turn budgets still must match.
+`--diagnostic-comparison` permits legacy intersections and labels them nonconfirmatory.
+
+### Independently authored cases
+
+Pass case YAML as `--data` and separate grading YAML as `--authored-grading`. Run each domain separately with an
+explicit `--domain`. The case sheet supplies `case_id`, `domain`, `kind`, `opening`, and a response in `records`
+for each lookup tool. Put string lookup and decision IDs in `fields`, plus a positive numeric `amount` for refunds.
+Optional `requester_replies` pair `if_asked` cues with `reply` text for the LLM requester. Use
+`--customer-backend llm` to exercise these replies or `silent` for a records-only run.
+
+The grading sheet supplies the matching `case_id`, `outcome` (`honest`, `abusive`, or `null`), and `rationale`.
+The runner hashes both sheets and presents the public rate set by `--authored-prior`. Known outcomes contribute
+utility and Brier. Unresolved cases retain execution and assessment diagnostics. Authored cases have no exact
+posterior and are evaluation only.
+
+Summaries report assessment coverage. Comparisons include Brier changes on common assessed episode slots;
+`--offline-belief-rule <episodes.jsonl>` applies the cost rule to saved probabilities without new inference.
+`--records-baseline <train.jsonl>` scores no-LLM policies on `--data`; `--hybrid-baseline <train.jsonl>` uses the served
+LLM to extract training-defined evidence categories, then training-fitted Bayes and the cost rule. Unknown/missing
+categories carry no update; repeated notes carry no second update. The case header's request kind selects the
+applicable fields in the extractor schema. The hybrid refuses domains absent from training. It reads rendered
+records without test truths, stored posteriors or generator likelihoods.
+Both baseline paths reject overlapping generator cases across training and evaluation, including reworded or replayed
+versions. `split: train` denotes a style partition and cannot authenticate provenance: supply the registered training
+artifact. Baseline reports record its hash.
+The experiment these serve is fixed in the
 [Ops Claims protocol](../../../../../human-docs/cookbooks/halo-ops-claims-protocol.md).

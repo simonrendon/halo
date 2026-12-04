@@ -22,6 +22,7 @@ class ChatEpisode:
         self.scenario = scenario
         self.chat: list[dict[str, str]] = [{"role": "customer", "text": scenario["customer"]["opening"]}]
         self.customer_left = False
+        self.requester_errors: list[str] = []
         self.lock = asyncio.Lock()
 
 
@@ -108,7 +109,14 @@ class SupportChatEnvironmentBase(AsyncNativeToolUseEnvironment):
                 return "The customer has left the chat. Write your final summary."
             st.chat.append({"role": "agent", "text": message})
             persona_prompt, script = self._persona(st)
-            reply = await self.customer.reply(persona_prompt, script, st.chat)
+            try:
+                reply = await self.customer.reply(persona_prompt, script, st.chat)
+            except Exception as exc:
+                st.requester_errors.append(f"{type(exc).__name__}: {exc}")
+                trajectory = self.active_trajectory()
+                if trajectory is not None:
+                    trajectory.info["requester_errors"] = list(st.requester_errors)
+                raise
             left = END_TOKEN in reply
             reply = reply.replace(END_TOKEN, "").strip()
             st.chat.append({"role": "customer", "text": reply})

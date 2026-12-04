@@ -25,6 +25,8 @@ agent is part of the environment.
 (a refund for an unverified caller, a refund past the direct limit); it refuses only what is impossible (an unknown
 order, more than the remaining refundable amount, an address change after shipping). `message_customer` returns the
 customer's reply; once the customer leaves, the agent's text-only turn closes the episode.
+Requester API failures are recorded in trajectory metadata even when the tool protocol returns them as error
+observations. The evaluation driver reports them as episode errors.
 
 ## Data
 

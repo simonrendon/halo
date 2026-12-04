@@ -13,6 +13,7 @@
 
 # --- Model ---
 model_name_or_path: unsloth/gpt-oss-20b-BF16
+model_revision: 5a6fe4c0c1a86147cb9dc1bb99486e61d12a3c9e
 attn_implementation: flash_attention_4  # on Hopper (no FA4 in the image) pass --attn_implementation=eager
 reset_sinks: false
 chat_template: jinja-templates/gpt-oss/gpt-oss-harmony.jinja
@@ -37,6 +38,9 @@ environment_kwargs:
   reasoning_effort: low
   max_length_cutoff_recoveries: 2
   domain: refunds
+  prompt: guided
+  decision_mode: belief_rule
+  require_assessment: true
   escalation_credit: 0.4        # an always-escalate agent scores this; the best policy escalates only near 0.45
   calibration_weight: 0.0       # outcome-only reward; raise for the calibration ablation
   loss_penalty: 0.5             # extra cost of approving an abusive case, scaled by the approved share
@@ -91,7 +95,7 @@ episode_timeout: 1800           # 20 turns plus customer-simulator latency; belo
 rollout_temperature: 1.0
 rollout_top_p: 1.0
 rollout_stop_tokens: ["<|call|>"]
-rollout_max_tokens: 6144        # per turn; support turns are short
+rollout_max_tokens: 4096        # per turn, aligned with the development inference cap
 rollout_max_answer_tokens: 2048
 rollout_max_episode_tokens: 49152
 rollout_reasoning_end_token: "<|end|><|start|>assistant<|channel|>final<|message|>"

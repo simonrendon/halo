@@ -124,6 +124,11 @@ model's run-to-run inconsistency, which is itself the larger measurable weakness
 
 ### Controls
 
+The results below use v1 cases and decision-only assessments. They are exploratory: ambiguous paraphrases,
+incomplete assessment coverage and legacy run matching prevent attributing the remaining gap entirely to
+probability estimation. Rerun amended development controls under the
+[v2 protocol](halo-ops-claims-protocol.md#evaluation-amendment-v2) before selecting a control or starting training.
+
 The [protocol](halo-ops-claims-protocol.md)'s cheap controls on the development cases: `openai/gpt-oss-20b`,
 requester `anthropic/claude-haiku-5.5`, 200 deploy-cue cases per domain (standard wording) and 50 paraphrased cases
 (`stress.jsonl`, `wording: alt`).
@@ -150,7 +155,7 @@ the bound on `access` and none on `refunds`, short of the protocol's stop rule. 
 episodes by 10 points in both domains (interval excludes zero): the dialogue causes most unrecorded decisions and adds
 no utility.
 
-The stated probability carries the remaining gap. Brier scores, with the exact posterior and the prior alone as
+The assessed subsets also show a probability gap. Brier scores, with the exact posterior and the prior alone as
 references:
 
 | Domain, wording | Agent | Exact posterior | Prior only |
@@ -160,9 +165,9 @@ references:
 | refunds, standard | 0.155 | 0.081 | 0.249 |
 | refunds, paraphrased | 0.238 | 0.167 | 0.233 |
 
-On standard wording the model's probabilities capture 56 to 57 % of the possible improvement over the prior; on
-paraphrased records they are no better than the prior. The paraphrase table has not been checked against a stronger
-model, so part of that drop may be the wording rather than the model.
+On these assessed subsets, standard-wording probabilities capture 56 to 57 % of the possible improvement over
+the prior; paraphrased-record probabilities are no better than the prior. Changed evidence in the v1 paraphrases
+and differing assessed subsets confound the comparison.
 
 ## Limits
 
