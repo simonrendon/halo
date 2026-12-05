@@ -128,11 +128,15 @@ def main(num_examples: int = 20, domain: str = "refunds", customer: str = "scrip
     print(f"full output with trajectories: {out}")
 
 
-if __name__ == "__main__":
+def parse_args() -> argparse.Namespace:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--num-examples", type=int, default=20)
-    ap.add_argument("--domain", default="refunds")
-    ap.add_argument("--customer", default="scripted", choices=["scripted", "llm"])
-    args = ap.parse_args()
+    ap.add_argument("--num-examples", type=int, default=20, help="number of development cases to evaluate")
+    ap.add_argument("--domain", default="refunds", help="domain whose prepared development cases to use")
+    ap.add_argument("--customer", default="scripted", choices=["scripted", "llm"], help="requester simulator")
+    return ap.parse_args()
+
+
+if __name__ == "__main__":
+    args = parse_args()
     with modal.enable_output(), app.run():
         main.local(args.num_examples, args.domain, args.customer)

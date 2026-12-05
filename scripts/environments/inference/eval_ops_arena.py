@@ -40,6 +40,7 @@ from halo.environments.tasks.ops_arena.evaluation import (
     validate_training_separation,
     verify_claims_run,
 )
+from scripts.cli_arguments import add_openai_base_url_arg
 
 SUMMARIES = {"ops_arena": (summarize, format_summary), "ops_claims": (summarize_claims, format_claims_summary)}
 
@@ -176,7 +177,7 @@ async def evaluate(args) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--environment", default="ops_arena", choices=sorted(SUMMARIES))
+    ap.add_argument("--environment", default="ops_arena", choices=sorted(SUMMARIES), help="environment to evaluate")
     ap.add_argument("--data", help="eval.jsonl from prepare-ops-arena-dataset or prepare-ops-claims-dataset")
     ap.add_argument("--authored-grading", help="hidden grading YAML when --data is an authored Ops Claims YAML file")
     ap.add_argument("--authored-prior", type=float, default=PRIOR_ABUSE, help="public prior for the authored batch")
@@ -186,8 +187,8 @@ def main() -> None:
         "--decision-mode", default="agent", choices=DECISION_MODES, help="ops_claims: who picks the action"
     )
     ap.add_argument("--samples", type=int, default=1, help="repeat samples per row, clustered as one case")
-    ap.add_argument("--base-url", default="http://localhost:8000/v1")
-    ap.add_argument("--model")
+    add_openai_base_url_arg(ap, hyphen_alias=True)
+    ap.add_argument("--model", help="served policy model ID for live evaluation")
     ap.add_argument("--checkpoint-id", default="", help="immutable served checkpoint revision or content digest")
     ap.add_argument("--serving-config-id", default="", help="digest of pinned serving image and launch configuration")
     ap.add_argument(
@@ -209,21 +210,21 @@ def main() -> None:
     )
     ap.add_argument("--hybrid-baseline", default="", metavar="TRAIN", help="fit Bayes on TRAIN; LLM extracts evidence")
     ap.add_argument("--api-key-env", default="OPENAI_API_KEY", help="variable holding the policy endpoint's key")
-    ap.add_argument("--customer-backend", default="scripted", choices=CUSTOMER_BACKENDS)
-    ap.add_argument("--customer-model")
-    ap.add_argument("--customer-temperature", type=float, default=0.7)
-    ap.add_argument("--max-customer-turns", type=int, default=8)
-    ap.add_argument("--customer-base-url")
-    ap.add_argument("--customer-api-key-env", default="OPENROUTER_API_KEY")
-    ap.add_argument("--temperature", type=float, default=1.0)
-    ap.add_argument("--max-tokens", type=int, default=4096)
-    ap.add_argument("--max-turns", type=int, default=20)
-    ap.add_argument("--concurrency", type=int, default=16)
+    ap.add_argument("--customer-backend", default="scripted", choices=CUSTOMER_BACKENDS, help="requester simulator")
+    ap.add_argument("--customer-model", help="served requester model ID for the llm backend")
+    ap.add_argument("--customer-temperature", type=float, default=0.7, help="requester sampling temperature")
+    ap.add_argument("--max-customer-turns", type=int, default=8, help="maximum requester replies per episode")
+    add_openai_base_url_arg(ap, prefix="customer", default=None, hyphen_alias=True)
+    ap.add_argument("--customer-api-key-env", default="OPENROUTER_API_KEY", help="variable holding the requester key")
+    ap.add_argument("--temperature", type=float, default=1.0, help="policy sampling temperature")
+    ap.add_argument("--max-tokens", type=int, default=4096, help="maximum policy generation tokens per turn")
+    ap.add_argument("--max-turns", type=int, default=20, help="maximum policy turns per episode")
+    ap.add_argument("--concurrency", type=int, default=16, help="maximum concurrent episodes")
     ap.add_argument("--limit", type=int, default=0, help="evaluate a seeded random subset of this many rows")
     ap.add_argument("--families", default="", help="comma-separated families to keep")
     ap.add_argument("--extra-body", default="", help='JSON for the API, e.g. \'{"reasoning_effort": "low"}\'')
-    ap.add_argument("--out", default="results/ops_arena")
-    ap.add_argument("--summarize-only", default="")
+    ap.add_argument("--out", default="results/ops_arena", help="directory for episodes and metrics")
+    ap.add_argument("--summarize-only", default="", help="summarize a saved episodes.jsonl without new inference")
     ap.add_argument("--compare", nargs=2, metavar=("A", "B"), help="two Ops Claims episodes.jsonl files")
     ap.add_argument("--records-baseline", default="", help="Ops Claims train.jsonl to fit the records-only policy on")
     args = ap.parse_args()

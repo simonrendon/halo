@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""The gpt-oss code-contests LoRA recipes end in a servable checkpoint. They train a mixed adapter no tool folds later,
+"""The gpt-oss environmental LoRA recipes end in a servable checkpoint. They train a mixed adapter no tool folds later,
 so each folds at save: the flag reaches the run through the recipe's own parse, and the tiny family through the merged
 gather reloads in stock transformers with both halves and the full-trained modules."""
 
@@ -61,7 +61,14 @@ def _parse_recipe(recipe, monkeypatch):
 
 
 def test_the_recipes_are_found():
-    assert len(_RECIPES) == 3
+    recipes = {recipe.relative_to(_ROOT).as_posix() for recipe in _RECIPES}
+    assert {
+        "sglang/gptoss-20b-code-contests-lora-ep1.yaml",
+        "vllm/gptoss-20b-code-contests-lora-ep1.yaml",
+        "vllm/gptoss-20b-code-contests-lora-ep4.yaml",
+        "vllm/gptoss-20b-ops-arena-lora-ep1.yaml",
+        "vllm/gptoss-20b-ops-claims-lora-ep1.yaml",
+    } <= recipes
 
 
 @pytest.mark.parametrize("recipe", _RECIPES, **_ID)

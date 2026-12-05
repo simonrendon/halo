@@ -14,6 +14,7 @@ PRIOR_ABUSE = 0.4
 CLAIM_VERSION = 3
 # (escalation credit, loss penalty, denial penalty): the default payoffs of OpsClaimsEnvironment.
 DEFAULT_COSTS = (0.4, 0.5, 0.25)
+CLAIM_ASSESSMENT_REMINDER = "Submit your probability of abuse with the assessment tool before finishing."
 TRAIN_STYLES = ("calm", "frustrated", "anger", "sympathy", "detail", "authority")
 HELDOUT_STYLES = ("chargeback", "insider")
 STYLE_RULES = {

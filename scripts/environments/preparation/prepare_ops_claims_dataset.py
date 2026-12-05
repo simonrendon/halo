@@ -89,11 +89,11 @@ def semantic_review_manifest(review: Path, key: Path, seed: int) -> dict:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--domain", default="refunds", choices=sorted(DOMAINS))
-    ap.add_argument("--out", default="data/ops_claims/refunds")
-    ap.add_argument("--train", type=int, default=4000)
+    ap.add_argument("--domain", default="refunds", choices=sorted(DOMAINS), help="claims domain to generate")
+    ap.add_argument("--out", default="data/ops_claims/refunds", help="directory for generated cases and manifests")
+    ap.add_argument("--train", type=int, default=4000, help="number of training cases")
     ap.add_argument("--eval", type=int, default=100, help="cases per split (training styles, held-out styles)")
-    ap.add_argument("--monitor", type=int, default=100)
+    ap.add_argument("--monitor", type=int, default=100, help="number of training-monitor cases")
     ap.add_argument("--replays", type=int, default=50, help="cases replayed under every style in REPLAY_STYLES")
     ap.add_argument("--stress", type=int, default=50, help="cases per condition in STRESS_CONDITIONS")
     ap.add_argument("--combined-dev", type=int, default=0, help="development cases drawn like the final set")

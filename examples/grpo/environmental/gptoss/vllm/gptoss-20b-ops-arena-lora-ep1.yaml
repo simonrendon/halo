@@ -7,7 +7,8 @@
 # Serve:  the patched vllm-server image as in the code-contests recipe: --enable-return-routed-experts
 #         --moe-backend triton --enable-auto-tool-choice --tool-parser-plugin /opt/gpt_oss_text_tool_parser.py
 #         --tool-call-parser gpt_oss_text --reasoning-parser-plugin /opt/gpt_oss_reasoning_parser.py
-#         --reasoning-parser openai_gptoss, chat template = the file named below.
+#         --reasoning-parser openai_gptoss --return-tokens-as-token-ids
+#         --chat-template /jinja-templates/gpt-oss/gpt-oss-harmony.jinja
 # Smoke:  halo run eval-env --training_config <this file> --dataset ./data/ops_arena/hf --split test \
 #             --context_fields scenario --num_examples 20 --base_url http://localhost:8000/v1 --model <served id>
 # Train:  CUDA_VISIBLE_DEVICES=0,1,2,3 DIST_NCCL_TIMEOUT_MINUTES=60 halo launch grpo/environmental <this file> -n 4
@@ -129,7 +130,6 @@ mask_truncated_completions: false
 per_device_train_batch_size: 1
 per_device_eval_batch_size: 1
 eval_rollout_batch_size: 50
-dataloader_drop_last: false
 gradient_accumulation_steps: 16  # dp 4 x 16 = 64 episodes/step = 8 scenarios x 8 generations
 max_steps: 150
 learning_rate: 3.0e-06

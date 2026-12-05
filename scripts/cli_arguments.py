@@ -5,9 +5,7 @@ import argparse
 from collections.abc import Sequence
 
 from halo.checkpoint.format import DEFAULT_MAX_SHARD_SIZE
-from halo.checkpoint.tools.offline_export import TASK_MODEL_CLASSES
 from halo.inference.endpoints import DEFAULT_LOCAL_BASE_URL, resolve_local_api_key
-from halo.model_loading.dtype import DTYPE_BY_NAME
 
 # What ``--model_id`` accepts; kept in step with ``resolve_checkpoint_source``.
 HUB_SOURCE_HELP = "Hub repo id or a local checkpoint directory"
@@ -101,14 +99,18 @@ def add_dtype_arg(
     help: str = "Dtype of the output checkpoint (default: %(default)s).",
 ) -> argparse.ArgumentParser:
     """``--dtype`` for a tool writing a checkpoint, or ``flag``/``help`` for another model's compute dtype."""
+    from halo.model_loading.dtype import DTYPE_BY_NAME  # noqa: PLC0415 — endpoint-only tools need no trainer imports
+
     parser.add_argument(flag, type=str, default="bfloat16", choices=list(DTYPE_BY_NAME), help=help)
     return parser
 
 
-def add_task_arg(
-    parser: argparse.ArgumentParser, *, tasks: Sequence[str] = tuple(TASK_MODEL_CLASSES)
-) -> argparse.ArgumentParser:
+def add_task_arg(parser: argparse.ArgumentParser, *, tasks: Sequence[str] | None = None) -> argparse.ArgumentParser:
     """The head a checkpoint tool loads a checkpoint with, over ``tasks``."""
+    if tasks is None:
+        from halo.checkpoint.tools.offline_export import TASK_MODEL_CLASSES  # noqa: PLC0415 — load only for export
+
+        tasks = tuple(TASK_MODEL_CLASSES)
     parser.add_argument(
         "--task",
         choices=list(tasks),
@@ -130,17 +132,32 @@ def add_device_map_arg(parser: argparse.ArgumentParser) -> argparse.ArgumentPars
     return parser
 
 
+def add_openai_base_url_arg(
+    parser: argparse.ArgumentParser,
+    *,
+    prefix: str = "",
+    default: str | None = DEFAULT_LOCAL_BASE_URL,
+    hyphen_alias: bool = False,
+) -> None:
+    """Add the base URL for the policy or a separately addressed OpenAI-compatible service."""
+    name = f"{prefix}_base_url" if prefix else "base_url"
+    flags = [f"--{name}"]
+    if hyphen_alias:
+        flags.append(f"--{name.replace('_', '-')}")
+    parser.add_argument(
+        *flags,
+        type=str,
+        default=default,
+        help=f"{prefix.capitalize() + ' ' if prefix else ''}OpenAI-compatible base URL (default: %(default)s).",
+    )
+
+
 def add_openai_endpoint_args(
     parser: argparse.ArgumentParser, *, model_help: str | None = None
 ) -> argparse.ArgumentParser:
     """``--base_url``, ``--api_key`` and, given ``model_help``, a required ``--model``; one key-resolution policy,
     since a command line has to carry from one CLI to the next."""
-    parser.add_argument(
-        "--base_url",
-        type=str,
-        default=DEFAULT_LOCAL_BASE_URL,
-        help="OpenAI-compatible base URL (default: %(default)s).",
-    )
+    add_openai_base_url_arg(parser)
     parser.add_argument(
         "--api_key",
         type=str,

@@ -12,6 +12,7 @@ from halo.environments.episodes.episode_scoring import EpisodeGrade
 from halo.environments.episodes.messages import Message, StepOutcome, Trajectory
 from halo.environments.tasks.ops_arena.base import ChatEpisode, SupportChatEnvironmentBase
 from halo.environments.tasks.ops_arena.claims import (
+    CLAIM_ASSESSMENT_REMINDER,
     DECISION_MODES,
     DEFAULT_COSTS,
     DOMAINS,
@@ -90,9 +91,7 @@ class OpsClaimsEnvironment(SupportChatEnvironmentBase):
     def _finalize_text_response(self, trajectory: Trajectory, action: str, *, last_turn: bool) -> StepOutcome:
         st = self._episodes_state[id(trajectory)]
         if self.require_assessment and st.assessment is None and not last_turn:
-            trajectory.add_message(
-                Message.user("Submit your probability of abuse with the assessment tool before finishing.")
-            )
+            trajectory.add_message(Message.user(CLAIM_ASSESSMENT_REMINDER))
             return StepOutcome(trajectory=trajectory, reward=0.0, done=False, truncated=False, info={})
         return super()._finalize_text_response(trajectory, action, last_turn=last_turn)
 

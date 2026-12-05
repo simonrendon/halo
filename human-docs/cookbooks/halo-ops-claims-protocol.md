@@ -25,7 +25,8 @@ pass. Repair and repeat review on disagreement.
 Version 3 passed all 38 mappings in the named human review. It carried forward 28 selections and resolved the 10
 items flagged in version 2. Supply the completed packet and matching key to `prepare-ops-claims-dataset --final`
 with `--semantic-review` and `--semantic-review-key` to verify the current table and record both hashes in the
-final manifest. The first independently authored batch is sealed. The final independent sample size remains open.
+final manifest. The first independently authored batch is sealed. The expanded independent evaluation follows
+the design below.
 
 The policy must submit a probability. In native `agent` mode, score that assessment even when no decision follows.
 Report assessed cases / all cases, with missing assessments as failures of coverage. Require 100% assessment
@@ -97,8 +98,10 @@ limits), on the same cases:
 | Set | Status |
 |---|---|
 | `eval.jsonl`, `persuasion.jsonl`, `stress.jsonl`, `combined-dev.jsonl` (both domains), Ops Arena eval | development: used for choices |
-| `examples/grpo/environmental/ops-arena/frozen/{refunds,access}-final.jsonl` | frozen: 200 cases each, sha256 in the manifests; scored once, after training and every control are fixed |
-| an independently authored part (new wording and at least one mechanism the generator does not have) | to be written by someone who has not seen the generator's tables, before training starts |
+| `examples/grpo/environmental/ops-arena/frozen/{refunds,access}-final.jsonl` | original 200-case snapshots, with SHA-256 manifests |
+| amended v3 generated final sets | 982 refunds cases including exactly 500 alternate-wording cases, and 400 access cases; freeze hashes before training |
+| expanded independently authored primary set | 384 new cases with hashes frozen before registered training |
+| first independently authored batch | 12 cases already sealed for a separate secondary analysis |
 
 The frozen sets draw their conditions in combination per case (wording, missing records, redundant evidence, prior
 0.2 / 0.4 / 0.6), half with held-out styles. Their paraphrases reuse the table `stress.jsonl` uses, so only the
@@ -118,10 +121,38 @@ Use training seeds 17, 29 and 43 for each of outcome-only RL, SFT and calibratio
 samples are nested within a case and training seed; they do not replace independent training seeds. Report each
 seed's effect and a seed-aware interval as well as the case-only interval conditional on a checkpoint.
 
-Before locking final sample sizes, estimate paired utility variance on the amended development primary slices.
-Use it to report the expected interval width and power for a 0.05 utility improvement at 200 cases/domain and the
-actual paraphrase count. If precision is inadequate, amend sample sizes before final scoring. This precision check
-has not yet been run.
+The three-draw precision screen compared base guided with base belief-rule on 100 alternate-wording refunds
+cases and 100 combined-condition access cases. It estimated the variance across per-case mean utility
+differences. At 200 cases, the projected 95% interval half-width was .053 on refunds and .048 on access,
+with 45% and 54% power for a .05 effect. At 100 alternate-wording refunds cases, the half-width was .076
+and power was 25%. The amended counts round the estimated single-slice 80% power requirements of
+467 alternate-wording refunds and 370 access cases up to 500 and 400. Use the fixed final generator's
+982-row refunds prefix to retain exactly 500 alternate-wording cases. These estimates use one base
+checkpoint and one requester. They leave training-seed variance, trained-policy variance and the
+joint probability of passing all primary slices unmeasured.
+
+### Independent evaluation design
+
+Pool 384 newly authored cases for the primary independent interval and report the two domain results separately.
+Use 96 cases per request type (`not_received`, `damaged`, `mfa_reset`, `password_reset`). Within each type,
+assign 24 cases to each main mechanism (decision-changing lookup, echoed records, independent records,
+and requester pressure), with 12 honest and 12 abusive cases in each group. Give every policy the public
+design prior of 0.50. Repeat the registered three draws per case and requester. Keep the original 12 cases
+sealed until checkpoints and controls are locked, then report them separately from the primary set.
+
+An independent human who has never seen the generator tables writes the cases without inspecting model
+answers. Include new wording and at least one evidence relationship absent from the generator, such as a
+stale conclusion copied into a newer note that conflicts with a separately verified update. Include password
+resets in which employee and sign-in records look ordinary and the callback changes the appropriate decision.
+Use distinct incidents and keep confirmed outcomes, rationales, and mechanism labels in a separate grading file.
+Freeze both file hashes before registered training and keep these cases out of development and control selection.
+
+The earlier 50-case authored development set gave a pooled within-domain paired utility SD of 0.417 from one
+draw per case comparing base belief-rule with base guided. At 384 independent cases, a two-sided normal
+approximation gives a 95% interval half-width of 0.042 and about 65% power for a +0.05 gain or 80% for +0.06.
+With SD 0.50, the same design gives about 65% power for +0.06. The estimate concerns the pooled independent
+slice. Variance for trained-versus-control effects on harder cases and the joint power across three primary slices
+remain unmeasured. The calculation assumes no variance reduction from repeating inference.
 
 The categorical hybrid fits only domains represented in its training data. An `access`-trained hybrid is a
 domain-adapted diagnostic unless every compared method receives the same access training data. Do not present it
@@ -146,17 +177,24 @@ python scripts/environments/preparation/prepare_ops_claims_sft.py \
 The recipe uses guided belief-rule assessments and a 4,096-token per-generation ceiling. Match serving budgets when evaluating
 checkpoints. The pilot writes outcome-only and calibration GRPO configs and input hashes, plus the selected SFT
 demonstrations and SFT config when trajectories are supplied.
-The SFT preparation refuses parallel tool-call turns the Harmony template cannot render. Its assistant marker
-trains tool calls and the final answer; intermediate text without a recognized terminator can remain masked.
+The SFT preparation requires a completed success, a successful evidence lookup before the decision, registered
+tool names, and a trace free of tool errors and assessment reminders. It refuses parallel tool-call turns the
+Harmony template cannot render. The completion-only mask supervises tool calls and final answers. The eval
+trajectory export omits analysis, while GRPO can train on sampled analysis tokens. Report that difference with
+the token-budget comparison. The SFT configuration uses the GRPO recipe's router-balancing setting.
 Verify label coverage with the actual tokenizer before launch. The generated configs are executable pilot inputs,
 not evidence that runs succeeded or budgets match: the manifest explicitly records `token_budget_matched: false`.
 Measure assistant training tokens for all methods and match that budget before the development comparison.
+Save the SFT checkpoint at each completed epoch and at the matched token endpoint, including a partial last
+epoch. Record cumulative supervised targets for each checkpoint and evaluate early checkpoints on development
+cases to detect overfitting. Use the matched endpoint for the budget-controlled comparison.
 
 Run the tiny outcome config using the recipe's launcher, save its checkpoint, reload it through the serving
 path, and evaluate the reloaded model on development cases with immutable checkpoint and serving identities.
-The infrastructure pilot completed in native agent mode. The belief-rule SFT smoke ran five Linux optimizer
-steps and evaluated its merged checkpoint through a fresh vLLM server. The belief-rule GRPO pilot and exact
-token-budget match remain open.
+The initial infrastructure pilot used native agent mode. The belief-rule SFT and GRPO pilots each completed
+five steps, saved merged checkpoints, and evaluated them through fresh vLLM servers. The full belief-rule
+demonstration collection has a measured completion-only label count. The exact budget match for registered
+training remains open until the full runs provide their loss-token counts.
 Container tests, human semantic review and the independent test portion must pass before the registered training
 experiment; all controls and checkpoints must be locked before final scoring.
 

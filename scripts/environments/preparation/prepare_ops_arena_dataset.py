@@ -37,9 +37,9 @@ def row(scenario: dict) -> dict:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--out", default="data/ops_arena")
-    ap.add_argument("--train-per-family", type=int, default=400)
-    ap.add_argument("--eval-per-family", type=int, default=25)
+    ap.add_argument("--out", default="data/ops_arena", help="directory for generated case files and DatasetDict")
+    ap.add_argument("--train-per-family", type=int, default=400, help="nominal number of training rows per family")
+    ap.add_argument("--eval-per-family", type=int, default=25, help="evaluation cases per family before cue replays")
     ap.add_argument("--monitor-per-family", type=int, default=10, help="rows per family in the trainer's test split")
     ap.add_argument("--seed", type=int, default=0, help="shuffles the train file only")
     args = ap.parse_args()
