@@ -1,0 +1,47 @@
+assistant_message_template: <|start|>assistant
+attn_implementation: eager
+bf16: true
+chat_template: jinja-templates/gpt-oss/gpt-oss-harmony.jinja
+conversation_field: messages
+dataset: /tmp/sft.jsonl
+dataset_num_proc: 1
+eval_strategy: "no"
+expert_parallel_size: 1
+force_chat_template: true
+gradient_accumulation_steps: 16
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: true
+learning_rate: 5e-05
+logging_first_step: true
+logging_steps: 1
+lora_alpha: 128
+lora_r: 64
+lora_target_modules:
+  - q_proj
+  - k_proj
+  - v_proj
+  - o_proj
+  - gate_up_proj
+  - down_proj
+lr_scheduler_type: cosine
+max_length: 49152
+max_steps: 164
+merge_expert_lora_on_save: true
+model_name_or_path: unsloth/gpt-oss-20b-BF16
+model_revision: 5a6fe4c0c1a86147cb9dc1bb99486e61d12a3c9e
+moe_balancing: none
+output_dir: /tmp/sft-scratch/checkpoints
+packing: false
+per_device_train_batch_size: 1
+reasoning_effort_field: reasoning_effort
+report_to: []
+reset_sinks: false
+save_steps: 82
+save_total_limit: 2
+seed: 17
+test_size: null
+tools_field: tools
+train_on_completions_only: true
+use_peft: true
+warmup_steps: 10

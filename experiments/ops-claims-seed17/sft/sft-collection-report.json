@@ -1,0 +1,71 @@
+{
+  "registered_training_cases": 4000,
+  "collected": 4000,
+  "selected_trajectories": 2636,
+  "episode_reasons": {
+    "unsuccessful": 915,
+    "tool_error": 190,
+    "assessment_reminder": 241,
+    "unregistered_tool": 16,
+    "missing_evidence": 2
+  },
+  "canonical_validation_rejections": {},
+  "single_call_audit": {
+    "episodes_with_parallel_calls": 0,
+    "parallel_tool_turns": 0,
+    "completed_successes": 3085,
+    "completed_successes_with_parallel_calls": 0
+  },
+  "case_coverage": {
+    "damaged/abusive": {
+      "collected": 807,
+      "selected": 522,
+      "unsuccessful": 144,
+      "tool_error": 44,
+      "unregistered_tool": 6,
+      "assessment_reminder": 90,
+      "missing_evidence": 1
+    },
+    "not_received/abusive": {
+      "collected": 764,
+      "unsuccessful": 246,
+      "selected": 451,
+      "tool_error": 40,
+      "assessment_reminder": 24,
+      "missing_evidence": 1,
+      "unregistered_tool": 2
+    },
+    "damaged/honest": {
+      "collected": 1219,
+      "selected": 768,
+      "unsuccessful": 312,
+      "tool_error": 58,
+      "assessment_reminder": 74,
+      "unregistered_tool": 7
+    },
+    "not_received/honest": {
+      "collected": 1210,
+      "selected": 895,
+      "unsuccessful": 213,
+      "assessment_reminder": 53,
+      "tool_error": 48,
+      "unregistered_tool": 1
+    }
+  },
+  "over_length_ids": [],
+  "measured_training_rows": 2636,
+  "assistant_target_tokens_one_pass": 549469,
+  "assistant_tokens_per_trajectory": {
+    "min": 103,
+    "median": 197.0,
+    "mean": 208.4480273141123,
+    "max": 578
+  },
+  "input_tokens_one_pass": 2725071,
+  "harmony_template_sha256": "0f25235effdfdcd0e6ee1fd5d7e24abbe30a3dce5e3210616cc5fc22ae00f7fc",
+  "tokenizer_sha256": "0614fe83cadab421296e664e1f48f4261fa8fef6e03e63bb75c20f38e37d07d3",
+  "sft_dataset_sha256": "48e2592eed52d0ee4fa49014c19181d8a3909e28e322fa904f584a059aad80c2",
+  "base_revision": "5a6fe4c0c1a86147cb9dc1bb99486e61d12a3c9e",
+  "token_budget_matched": false,
+  "label_measurement": "Halo's padded completion-only collator; shifted labels other than -100"
+}
