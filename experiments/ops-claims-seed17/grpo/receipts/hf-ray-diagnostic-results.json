@@ -1,0 +1,35 @@
+{
+  "host": {
+    "cpu_count": 64,
+    "pid_max": "606081\n"
+  },
+  "arms": {
+    "baseline": {
+      "exit_codes": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "seconds": 29.020309963001637
+    },
+    "isolated": {
+      "exit_codes": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "seconds": 32.01715891999629
+    },
+    "shared": {
+      "exit_codes": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "seconds": 20.977359587996034
+    }
+  }
+}

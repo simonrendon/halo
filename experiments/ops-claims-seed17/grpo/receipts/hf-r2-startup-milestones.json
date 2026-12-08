@@ -1,0 +1,58 @@
+[
+  {
+    "timestamp": "2026-12-05T20:05:30.138Z",
+    "message": "Copying 38.98 GiB of pinned model to /tmp/halo-hf-cache/hub/models--unsloth--gpt-oss-20b-BF16/snapshots/5a6fe4c0c1a86147cb9dc1bb99486e61d12a3c9e"
+  },
+  {
+    "timestamp": "2026-12-05T20:07:33.943Z",
+    "message": "Local pinned model ready in 126.1s"
+  },
+  {
+    "timestamp": "2026-12-05T20:10:04.687Z",
+    "message": "NVIDIA H200, 143158 MiB"
+  },
+  {
+    "timestamp": "2026-12-05T20:10:04.687Z",
+    "message": "NVIDIA H200, 143158 MiB"
+  },
+  {
+    "timestamp": "2026-12-05T20:10:04.687Z",
+    "message": "NVIDIA H200, 143158 MiB"
+  },
+  {
+    "timestamp": "2026-12-05T20:10:04.687Z",
+    "message": "NVIDIA H200, 143158 MiB"
+  },
+  {
+    "timestamp": "2026-12-05T20:10:04.687Z",
+    "message": "NVIDIA H200, 143158 MiB"
+  },
+  {
+    "timestamp": "2026-12-05T20:10:04.687Z",
+    "message": "NVIDIA H200, 143158 MiB"
+  },
+  {
+    "timestamp": "2026-12-05T20:10:04.687Z",
+    "message": "NVIDIA H200, 143158 MiB"
+  },
+  {
+    "timestamp": "2026-12-05T20:10:04.687Z",
+    "message": "NVIDIA H200, 143158 MiB"
+  },
+  {
+    "timestamp": "2026-12-05T20:11:51.217Z",
+    "message": "W1205 20:11:47.470000 4555 torch/distributed/run.py:851] "
+  },
+  {
+    "timestamp": "2026-12-05T20:11:51.217Z",
+    "message": "W1205 20:11:47.470000 4555 torch/distributed/run.py:851] *****************************************"
+  },
+  {
+    "timestamp": "2026-12-05T20:11:51.217Z",
+    "message": "W1205 20:11:47.470000 4555 torch/distributed/run.py:851] Setting OMP_NUM_THREADS environment variable for each process to be 1 in default, to avoid your system being overloaded, please further tune the variable for optimal performance in your application as needed. "
+  },
+  {
+    "timestamp": "2026-12-05T20:11:51.217Z",
+    "message": "W1205 20:11:47.470000 4555 torch/distributed/run.py:851] *****************************************"
+  }
+]

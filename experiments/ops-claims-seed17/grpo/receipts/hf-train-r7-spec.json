@@ -1,0 +1,49 @@
+{
+  "image": "public.ecr.aws/whitecircle/halo@sha256:2f429b0c33aa1839bf3c6d72ae60d30abb90e882463c6ff4ba128b72cb202927",
+  "command": [
+    "python",
+    "/pilot/run_hf_registered.py",
+    "train",
+    "--bucket",
+    "simrendo/halo-claims-checkpoints",
+    "--run-id",
+    "seed-17-registered-v1-outcome-r7",
+    "--rollout-tp1",
+    "--rollout-bundle",
+    "--shared-ray"
+  ],
+  "flavor": "h200x8",
+  "timeout": "210m",
+  "volumes": [
+    {
+      "type": "bucket",
+      "source": "simrendo/jobs-artifacts",
+      "mount_path": "/pilot",
+      "revision": null,
+      "read_only": true,
+      "path": "hf-inputs-ray-async-cleanup-outcome-r7"
+    },
+    {
+      "type": "bucket",
+      "source": "simrendo/halo-claims-base-model",
+      "mount_path": "/base-model",
+      "revision": null,
+      "read_only": true,
+      "path": null
+    },
+    {
+      "type": "bucket",
+      "source": "simrendo/halo-claims-checkpoints",
+      "mount_path": "/pilot-results",
+      "revision": null,
+      "read_only": false,
+      "path": null
+    }
+  ],
+  "launcher_sha256": "2d2d27a36fdd2a66ffef790f7ae57fc580377ac678e97ec196c747c78a4b2fe1",
+  "run_id": "seed-17-registered-v1-outcome-r7",
+  "secret_names": [
+    "HF_TOKEN",
+    "OPENROUTER_API_KEY"
+  ]
+}

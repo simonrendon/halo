@@ -1,0 +1,81 @@
+{
+  "all_input_and_source_hashes_verified": true,
+  "repository_model_data_recipe_pins_unchanged": true,
+  "run_id": "seed-17-registered-v1-outcome-r7",
+  "cpu_harness_check": {
+    "job_id": "6b1482125f905d98005cd48f",
+    "status": "COMPLETED",
+    "production_actors": 8,
+    "pause_clocks": 4,
+    "worker_threads_max": 27,
+    "cleanup_verified": true
+  },
+  "production_probe": {
+    "address": "10.202.7.189:36273",
+    "ray_version": "2.58.0",
+    "resources": {
+      "node:__internal_head__": 1.0,
+      "object_store_memory": 34359738368.0,
+      "CPU": 128.0,
+      "node:10.202.7.189": 1.0,
+      "memory": 2845245001728.0
+    },
+    "probe_clients": 4,
+    "probe_actors": 128,
+    "production_pause_clocks": 4,
+    "bootstrap_seconds": 157.18333556782454,
+    "worker_threads_max": 27,
+    "resource_limits": {
+      "cpu_count": 224,
+      "cpu_affinity_count": 224,
+      "rlimit_nproc": [
+        -1,
+        -1
+      ],
+      "rlimit_stack": [
+        8388608,
+        -1
+      ],
+      "pids.max": "629145",
+      "pids.current": "195",
+      "pids.peak": "3795",
+      "pids.events": "max 0",
+      "cpu.max": "20800000 100000",
+      "memory.max": "2880000000000"
+    },
+    "ray_limits": {
+      "RAY_worker_num_grpc_internal_threads": "1",
+      "RAY_num_grpc_internal_threads": "1",
+      "RAY_num_server_call_thread": "2",
+      "RAY_core_worker_num_server_call_thread": "1",
+      "RAY_gcs_server_rpc_server_thread_num": "2",
+      "RAY_gcs_server_rpc_client_thread_num": "2",
+      "RAY_object_manager_rpc_threads_num": "1",
+      "RAY_worker_maximum_startup_concurrency": "8",
+      "RAY_enable_worker_prestart": "0",
+      "RAY_prestart_worker_first_driver": "0",
+      "OMP_NUM_THREADS": "1",
+      "OMP_THREAD_LIMIT": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1",
+      "NUMEXPR_NUM_THREADS": "1",
+      "RAYON_NUM_THREADS": "1",
+      "TOKENIZERS_PARALLELISM": "false",
+      "PYTORCH_NVML_BASED_CUDA_CHECK": "1"
+    }
+  },
+  "budget": {
+    "hard_timeout_minutes": 210,
+    "minimum_remaining_after_preparation_minutes": 180,
+    "first_30_steps_deadline_minutes": 55,
+    "forecast_limit_minutes": 180
+  },
+  "live_status": "Combined trainer and production actor startup passed; initial 100-example evaluation running",
+  "hard_stop_caracas": "2026-12-05 21:03:12 -04:00",
+  "local_model_staging_seconds": 101.4,
+  "replica_preflight": {
+    "replicas": 4,
+    "probe_logprob_spread_nats": 0.0
+  },
+  "trainer_engine_logprob_parity_nats": 0.001
+}
