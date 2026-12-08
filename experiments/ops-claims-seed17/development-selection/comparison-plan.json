@@ -1,0 +1,78 @@
+{
+  "purpose": "Development comparison only; no training, final selection or holdout scoring",
+  "training_seed": 17,
+  "variants": [
+    {
+      "name": "base",
+      "hub_model": "unsloth/gpt-oss-20b-BF16",
+      "hub_revision": "5a6fe4c0c1a86147cb9dc1bb99486e61d12a3c9e"
+    },
+    {
+      "name": "checkpoint-45",
+      "step": 45,
+      "source": "seed-17-registered-v1-outcome-r8-resume30/checkpoints/checkpoint-45",
+      "expected_weights_sha256": "be18f85424cef8fd37705376dbe4a13fca658e4f730ca22cd0f2c457afbcabd2",
+      "checkpoint_id": "sha256:be18f85424cef8fd37705376dbe4a13fca658e4f730ca22cd0f2c457afbcabd2"
+    },
+    {
+      "name": "checkpoint-90",
+      "step": 90,
+      "source": "seed-17-registered-v1-outcome-r8-resume30/checkpoints/checkpoint-90",
+      "expected_weights_sha256": "48c344a52de770ad791dd002f4331d7f2a8fcd73e5971262dbf8678402b20d5c",
+      "checkpoint_id": "sha256:48c344a52de770ad791dd002f4331d7f2a8fcd73e5971262dbf8678402b20d5c"
+    },
+    {
+      "name": "checkpoint-120",
+      "step": 120,
+      "source": "seed-17-registered-v1-outcome-r8-resume30/checkpoints/checkpoint-120",
+      "expected_weights_sha256": "28363d6a7521c17d1bc1a7bf7f5365c51e35210011201959b98016ef12d8f5c8",
+      "checkpoint_id": "sha256:28363d6a7521c17d1bc1a7bf7f5365c51e35210011201959b98016ef12d8f5c8"
+    }
+  ],
+  "domains": {
+    "refunds": {
+      "rows": 100,
+      "sha256": "0b6424c4aa5f7593516ad0bc706d61d64f32c71f5bc944eee7e25d14b070dbd9",
+      "source_sha256": "ac64972c58c2ab0fe99abc7a653b318e62a5a7d1f9ca3f9c34df1ee167e57163",
+      "file": "refunds-combined-dev.jsonl"
+    },
+    "access": {
+      "rows": 200,
+      "sha256": "b37b72b9c47063b57311f16ee7a01bee6254b8a58fb5962967bc86fa037f1373",
+      "source_sha256": "b37b72b9c47063b57311f16ee7a01bee6254b8a58fb5962967bc86fa037f1373",
+      "file": "access-combined-dev.jsonl"
+    }
+  },
+  "generation": {
+    "temperature": 1.0,
+    "max_tokens": 4096,
+    "max_turns": 20,
+    "extra_body": {
+      "reasoning_effort": "low"
+    }
+  },
+  "requester": {
+    "backend": "llm",
+    "model": "anthropic/claude-haiku-5.5",
+    "temperature": 0.7,
+    "max_turns": 8
+  },
+  "treatment": {
+    "method": "agent",
+    "prompt": "guided",
+    "decision_mode": "belief_rule",
+    "samples": 1
+  },
+  "concurrency": 8,
+  "common_serving_id": "pending-hardware-verified-configuration",
+  "hf_timeout_seconds": 12600,
+  "work_limit_seconds": 12300,
+  "reporting": {
+    "primary_utility": "equal_domain_macro",
+    "also_report": "raw_episode_pooled",
+    "all_pairwise_finalists": true,
+    "automatic_winner": false,
+    "api_failures": "Preserve every slot; failed arms are diagnostic and ineligible",
+    "tool_trace": "public conversation and tool calls; omit thinking"
+  }
+}
