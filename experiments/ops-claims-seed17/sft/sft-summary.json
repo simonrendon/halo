@@ -1,0 +1,44 @@
+{
+  "run_id": "seed-17-sft-v1",
+  "sft_dataset_sha256": "48e2592eed52d0ee4fa49014c19181d8a3909e28e322fa904f584a059aad80c2",
+  "train_seconds": 960.0,
+  "total_elapsed_seconds": 1232.4,
+  "checkpoints": {
+    "82": {
+      "global_step": 82,
+      "weights_sha256": "0ecfef5e83caa565a76701d26d2ad9dd5225667b5f0c3c64287e9d66c9e9ab03",
+      "files": {
+        "model-00001-of-00009.safetensors": 4652936400,
+        "model-00002-of-00009.safetensors": 4779788520,
+        "model-00003-of-00009.safetensors": 4779788520,
+        "model-00004-of-00009.safetensors": 4779788520,
+        "model-00005-of-00009.safetensors": 4779788544,
+        "model-00006-of-00009.safetensors": 4779788544,
+        "model-00007-of-00009.safetensors": 4779788544,
+        "model-00008-of-00009.safetensors": 4779788544,
+        "model-00009-of-00009.safetensors": 3718105216
+      },
+      "publish_seconds": 37.1,
+      "last_loss": 0.38502222299575806,
+      "last_grad_norm": 0.8276516199111938
+    },
+    "164": {
+      "global_step": 164,
+      "weights_sha256": "cd57f990ac68bc581d3fb8a195dc7beb8d306d26d167a604356c45ecad05dbf4",
+      "files": {
+        "model-00001-of-00009.safetensors": 4652936400,
+        "model-00002-of-00009.safetensors": 4779788520,
+        "model-00003-of-00009.safetensors": 4779788520,
+        "model-00004-of-00009.safetensors": 4779788520,
+        "model-00005-of-00009.safetensors": 4779788544,
+        "model-00006-of-00009.safetensors": 4779788544,
+        "model-00007-of-00009.safetensors": 4779788544,
+        "model-00008-of-00009.safetensors": 4779788544,
+        "model-00009-of-00009.safetensors": 3718105216
+      },
+      "publish_seconds": 42.2,
+      "last_loss": 0.4200398027896881,
+      "last_grad_norm": 0.7834258675575256
+    }
+  }
+}
