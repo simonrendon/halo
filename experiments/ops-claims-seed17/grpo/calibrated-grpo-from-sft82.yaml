@@ -1,0 +1,120 @@
+{
+  "model_name_or_path": "/tmp/sft-82-init",
+  "attn_implementation": "eager",
+  "reset_sinks": false,
+  "chat_template": "jinja-templates/gpt-oss/gpt-oss-harmony.jinja",
+  "force_chat_template": true,
+  "expert_parallel_size": 1,
+  "fsdp_reshard_after_forward": false,
+  "use_peft": true,
+  "lora_r": 64,
+  "lora_alpha": 128,
+  "lora_target_modules": [
+    "q_proj",
+    "k_proj",
+    "v_proj",
+    "o_proj",
+    "gate_up_proj",
+    "down_proj"
+  ],
+  "merge_expert_lora_on_save": true,
+  "environment_type": "ops_claims",
+  "max_turns": 20,
+  "environment_kwargs": {
+    "reasoning_effort": "low",
+    "max_length_cutoff_recoveries": 2,
+    "domain": "refunds",
+    "prompt": "guided",
+    "decision_mode": "belief_rule",
+    "require_assessment": true,
+    "escalation_credit": 0.4,
+    "calibration_weight": 0.5,
+    "loss_penalty": 0.5,
+    "denial_penalty": 0.25,
+    "tool_error_penalty": 0.15,
+    "turn_overflow_penalty": 0.2,
+    "max_customer_turns": 8,
+    "customer_backend": "llm",
+    "customer_model": "anthropic/claude-haiku-5.5",
+    "customer_base_url": "https://openrouter.ai/api/v1",
+    "customer_api_key_env": "OPENROUTER_API_KEY"
+  },
+  "rewards": [
+    {
+      "source": "environment"
+    }
+  ],
+  "rollout_actor_budget": 128,
+  "max_concurrent_rollouts": 64,
+  "rollout_server_configs": [
+    {
+      "url": "http://localhost:8000",
+      "group_port": 51216
+    },
+    {
+      "url": "http://localhost:8001",
+      "group_port": 51217
+    }
+  ],
+  "rollout_connection_timeout": 180.0,
+  "request_timeout": 300.0,
+  "max_retries": 1,
+  "episode_timeout": 1800,
+  "rollout_temperature": 1.0,
+  "rollout_top_p": 1.0,
+  "rollout_stop_tokens": [
+    "<|call|>"
+  ],
+  "rollout_max_tokens": 4096,
+  "rollout_max_answer_tokens": 2048,
+  "rollout_max_episode_tokens": 45056,
+  "rollout_reasoning_end_token": "<|end|><|start|>assistant<|channel|>final<|message|>",
+  "enable_prefetch": true,
+  "dataset": "/pilot/refunds/hf",
+  "context_fields": [
+    "scenario"
+  ],
+  "max_prompt_length": null,
+  "num_generations": 8,
+  "use_chunked_grpo_logprobs": true,
+  "loss_type": "dapo",
+  "beta": 0.015,
+  "num_iterations": 1,
+  "epsilon": 0.2,
+  "isr_geo_band_min": 0.95,
+  "isr_geo_band_max": 1.05,
+  "isr_veto_min": 0.0001,
+  "isr_opsm_delta": 0.05,
+  "skip_update_masked_frac": 0.4,
+  "early_stop_on_skipped_updates": true,
+  "scale_rewards_std_floor": 0.2,
+  "routing_replay": "rollout",
+  "num_generations_eval": 1,
+  "scale_rewards": "batch",
+  "drop_degenerate_groups": true,
+  "balance_token_mass": true,
+  "top_entropy_quantile": 1.0,
+  "mask_truncated_completions": true,
+  "per_device_train_batch_size": 1,
+  "per_device_eval_batch_size": 1,
+  "eval_rollout_batch_size": 50,
+  "gradient_accumulation_steps": 16,
+  "max_steps": 90,
+  "learning_rate": 2e-06,
+  "lr_scheduler_type": "cosine",
+  "warmup_steps": 10,
+  "moe_balancing": "none",
+  "gradient_checkpointing_kwargs": {
+    "use_reentrant": true
+  },
+  "fp32_grad_reduce": true,
+  "output_dir": "checkpoints/env-grpo-oss-20b-ops-claims-sft82-calibrated",
+  "save_steps": 15,
+  "save_total_limit": 6,
+  "eval_strategy": "no",
+  "eval_on_start": false,
+  "logging_steps": 1,
+  "logging_first_step": true,
+  "report_to": [],
+  "seed": 17
+}
