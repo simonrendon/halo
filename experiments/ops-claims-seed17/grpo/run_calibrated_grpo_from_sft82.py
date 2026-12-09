@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
 """Warm-start Halo calibrated GRPO from merged sft-82 weights on an 8-GPU node (Baseten or HF Jobs).
 
-Stages `seed-17-sft-v1/checkpoints/checkpoint-82` locally to `/tmp/sft-82-init` (verifying its
-exact weights SHA-256), starts 4 vLLM rollout servers on GPUs 4-7 and a bounded shared Ray head,
-trains on GPUs 0-3 with `calibrated-grpo-from-sft82.yaml` (`calibration_weight=0.5`,
-`tool_error_penalty=0.15`, `beta=0.015`, `lr=2e-6`, `max_steps=90`, `save_steps=15`), and
-publishes every completed checkpoint back to `simrendo/halo-claims-checkpoints`.
+1. Ensures `/pilot` (registered inputs + Halo runtime helpers + `refunds/hf` dataset) is present,
+   downloading from `simrendo/jobs-artifacts/hf-inputs-ray-async-cleanup-outcome-r7` via `HfApi`
+   when running off-HF (e.g., Baseten).
+2. Stages `seed-17-sft-v1/checkpoints/checkpoint-82` locally to `/tmp/sft-82-init` (verifying its
+   exact weights SHA-256 `0ecfef5e...`).
+3. Starts 4 vLLM rollout servers on GPUs 4-7 and a bounded shared Ray head, trains on GPUs 0-3
+   with `calibrated-grpo-from-sft82.yaml` (`calibration_weight=0.5`, `tool_error_penalty=0.15`,
+   `beta=0.015`, `lr=2e-6`, `max_steps=90`, `save_steps=15`), and publishes every completed
+   checkpoint + `training-summary.json` back to `simrendo/halo-claims-checkpoints`.
 """
 
 from __future__ import annotations
@@ -13,7 +17,6 @@ from __future__ import annotations
 import json
 import os
 import shutil
-import subprocess
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -21,22 +24,16 @@ from contextlib import ExitStack, contextmanager
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-PILOT_DIR = Path(os.environ.get("HALO_PILOT_DIR", "/pilot"))
-if str(PILOT_DIR) not in sys.path:
-    sys.path.insert(0, str(PILOT_DIR))
-os.environ.setdefault("HALO_CLAIMS_HF_HOME", "/tmp/halo-hf-cache")
-
+from huggingface_hub import BucketFile, HfApi
 from ruamel.yaml import YAML
 
-import hf_ray_bootstrap as ray_boot
-import seed17_runtime as runtime
-from hf_checkpoint_publish import CheckpointPublisher
-from hf_rollout_bundle import configure as configure_rollout_bundle
-
-BUCKET = "simrendo/halo-claims-checkpoints"
+ARTIFACTS_BUCKET = "simrendo/jobs-artifacts"
+PILOT_PREFIX = "hf-inputs-ray-async-cleanup-outcome-r7"
+CHECKPOINTS_BUCKET = "simrendo/halo-claims-checkpoints"
 SFT_SOURCE = "seed-17-sft-v1/checkpoints/checkpoint-82"
 SFT_EXPECTED_SHA256 = "0ecfef5e83caa565a76701d26d2ad9dd5225667b5f0c3c64287e9d66c9e9ab03"
 RUN_ID = os.environ.get("HALO_CAL_GRPO_RUN_ID", "seed-17-sft82-calibrated-grpo-v1")
+PILOT_DIR = Path(os.environ.get("HALO_PILOT_DIR", "/pilot"))
 CONFIG_PATH = Path(
     os.environ.get(
         "HALO_CAL_GRPO_CONFIG",
@@ -45,36 +42,57 @@ CONFIG_PATH = Path(
 )
 LOCAL_SFT_INIT = Path("/tmp/sft-82-init")
 
-
-@contextmanager
-def shared_ray_head_only(out: Path):
-    """Start the bounded shared Ray head without re-running the 157s 128-actor probe."""
-    shutil.rmtree(ray_boot.WORK, ignore_errors=True)
-    shutil.rmtree(ray_boot.RAY_ROOT, ignore_errors=True)
-    ray_boot.WORK.mkdir(parents=True, exist_ok=True)
-    ray_boot.RAY_ROOT.mkdir(parents=True, exist_ok=True)
-    env = {**runtime.runtime_env(), **ray_boot.RAY_LIMITS, "CUDA_VISIBLE_DEVICES": ""}
-    head_log = out / "ray-head.log"
-    with runtime.managed_process(
-        [sys.executable, str(PILOT_DIR / "hf_ray_bootstrap.py"), "head"], env, head_log
-    ) as proc:
-        deadline = time.monotonic() + 120
-        ready = ray_boot.WORK / "ready.json"
-        while not ready.is_file():
-            if proc.poll() is not None:
-                raise RuntimeError(f"Shared Ray head exited with code {proc.returncode}")
-            if time.monotonic() >= deadline:
-                raise TimeoutError("Shared Ray head did not become ready in 120s")
-            time.sleep(1)
-        info = json.loads(ready.read_text())
-        print(f"Shared Ray head ready: {json.dumps(info)}", flush=True)
-        os.environ.update(ray_boot.RAY_LIMITS)
-        os.environ["HALO_CLAIMS_RAY_ADDRESS"] = info["address"]
-        yield info["address"]
+os.environ.setdefault("HALO_CLAIMS_HF_HOME", "/tmp/halo-hf-cache")
 
 
-def stage_sft82_local(dst: Path) -> str:
-    """Stage merged sft-82 weights locally from mounted bucket or `hf buckets cp` and verify SHA-256."""
+def download_bucket_prefix(
+    api: HfApi,
+    bucket: str,
+    prefix: str,
+    dst: Path,
+    *,
+    skip_fn=None,
+) -> None:
+    """Download all files under `prefix` in a private HF bucket to `dst` using HfApi."""
+    started = time.monotonic()
+    entries = [
+        e
+        for e in api.list_bucket_tree(bucket, prefix=prefix, recursive=True)
+        if isinstance(e, BucketFile)
+    ]
+    prefix_slash = prefix.rstrip("/") + "/"
+    pairs: list[tuple[str, Path]] = []
+    total_bytes = 0
+    for e in entries:
+        rel = e.path[len(prefix_slash) :] if e.path.startswith(prefix_slash) else e.path
+        if skip_fn and skip_fn(rel):
+            continue
+        target = dst / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        pairs.append((e.path, target))
+        total_bytes += getattr(e, "size", 0) or 0
+    if not pairs:
+        raise FileNotFoundError(f"No files found in hf://buckets/{bucket}/{prefix}")
+    print(
+        f"Downloading {len(pairs)} files ({total_bytes / (1024**3):.2f} GiB) "
+        f"from {bucket}/{prefix} -> {dst}",
+        flush=True,
+    )
+    api.download_bucket_files(bucket, pairs)
+    print(f"Downloaded {prefix} in {time.monotonic() - started:.1f}s", flush=True)
+
+
+def ensure_pilot_inputs(api: HfApi) -> None:
+    """Ensure `/pilot` has the registered Halo helpers and `refunds/hf` dataset."""
+    if (PILOT_DIR / "seed17_runtime.py").is_file() and (PILOT_DIR / "refunds" / "hf").is_dir():
+        print(f"Using pre-staged pilot inputs at {PILOT_DIR}", flush=True)
+        return
+    PILOT_DIR.mkdir(parents=True, exist_ok=True)
+    download_bucket_prefix(api, ARTIFACTS_BUCKET, PILOT_PREFIX, PILOT_DIR)
+
+
+def stage_sft82_local(api: HfApi, runtime, dst: Path) -> str:
+    """Stage merged sft-82 weights locally from mounted bucket or HfApi and verify SHA-256."""
     started = time.monotonic()
     shutil.rmtree(dst, ignore_errors=True)
     dst.mkdir(parents=True, exist_ok=True)
@@ -95,16 +113,13 @@ def stage_sft82_local(dst: Path) -> str:
         with ThreadPoolExecutor(max_workers=8) as pool:
             list(pool.map(_copy, files))
     else:
-        src_uri = f"hf://buckets/{BUCKET}/{SFT_SOURCE}"
-        print(f"Downloading sft-82 from {src_uri} to {dst}", flush=True)
-        subprocess.run(
-            ["hf", "buckets", "sync", src_uri, str(dst)],
-            check=True,
+        download_bucket_prefix(
+            api,
+            CHECKPOINTS_BUCKET,
+            SFT_SOURCE,
+            dst,
+            skip_fn=lambda rel: rel.startswith("optimizer") or rel.endswith(".pt") or "/" in rel,
         )
-        # Drop any non-weight optimizer/resume artifacts if present.
-        for p in list(dst.iterdir()):
-            if p.is_file() and (p.name.startswith("optimizer") or p.suffix == ".pt"):
-                p.unlink()
 
     fingerprint = runtime.weights_fingerprint(dst)
     if fingerprint != SFT_EXPECTED_SHA256:
@@ -127,9 +142,45 @@ def main() -> None:
     if not os.environ.get("OPENROUTER_API_KEY"):
         raise RuntimeError("OPENROUTER_API_KEY secret is missing")
     if not os.environ.get("HF_TOKEN"):
-        raise RuntimeError("HF_TOKEN secret is missing (required for checkpoint sync)")
+        raise RuntimeError("HF_TOKEN secret is missing (required for HF bucket sync)")
     if not CONFIG_PATH.is_file():
         raise FileNotFoundError(f"Missing calibrated GRPO config: {CONFIG_PATH}")
+
+    api = HfApi()
+    ensure_pilot_inputs(api)
+
+    if str(PILOT_DIR) not in sys.path:
+        sys.path.insert(0, str(PILOT_DIR))
+
+    import hf_ray_bootstrap as ray_boot
+    import seed17_runtime as runtime
+    from hf_checkpoint_publish import CheckpointPublisher
+    from hf_rollout_bundle import configure as configure_rollout_bundle
+
+    @contextmanager
+    def shared_ray_head_only(out: Path):
+        shutil.rmtree(ray_boot.WORK, ignore_errors=True)
+        shutil.rmtree(ray_boot.RAY_ROOT, ignore_errors=True)
+        ray_boot.WORK.mkdir(parents=True, exist_ok=True)
+        ray_boot.RAY_ROOT.mkdir(parents=True, exist_ok=True)
+        env = {**runtime.runtime_env(), **ray_boot.RAY_LIMITS, "CUDA_VISIBLE_DEVICES": ""}
+        head_log = out / "ray-head.log"
+        with runtime.managed_process(
+            [sys.executable, str(PILOT_DIR / "hf_ray_bootstrap.py"), "head"], env, head_log
+        ) as proc:
+            deadline = time.monotonic() + 120
+            ready = ray_boot.WORK / "ready.json"
+            while not ready.is_file():
+                if proc.poll() is not None:
+                    raise RuntimeError(f"Shared Ray head exited with code {proc.returncode}")
+                if time.monotonic() >= deadline:
+                    raise TimeoutError("Shared Ray head did not become ready in 120s")
+                time.sleep(1)
+            info = json.loads(ready.read_text())
+            print(f"Shared Ray head ready: {json.dumps(info)}", flush=True)
+            os.environ.update(ray_boot.RAY_LIMITS)
+            os.environ["HALO_CLAIMS_RAY_ADDRESS"] = info["address"]
+            yield info["address"]
 
     out_base = runtime.RESULTS if runtime.RESULTS.is_dir() else Path("/tmp/halo-results")
     out = out_base / RUN_ID
@@ -137,12 +188,13 @@ def main() -> None:
     os.environ.pop("HALO_CLAIMS_GATE_START", None)
 
     with shared_ray_head_only(out):
-        sft_sha = stage_sft82_local(LOCAL_SFT_INIT)
+        sft_sha = stage_sft82_local(api, runtime, LOCAL_SFT_INIT)
         configure_rollout_bundle(runtime)
 
         yaml = YAML(typ="safe")
         args = yaml.load(CONFIG_PATH.read_text())
         args["model_name_or_path"] = str(LOCAL_SFT_INIT)
+        args["dataset"] = str(PILOT_DIR / "refunds" / "hf")
         args["ray_address"] = os.environ["HALO_CLAIMS_RAY_ADDRESS"]
 
         rollout_layout = [(8000 + i, str(4 + i)) for i in range(4)]
@@ -154,7 +206,9 @@ def main() -> None:
 
         with (
             TemporaryDirectory(prefix="halo-cal-grpo-") as scratch_str,
-            CheckpointPublisher(BUCKET, RUN_ID, Path(scratch_str), args["save_total_limit"]) as publisher,
+            CheckpointPublisher(
+                CHECKPOINTS_BUCKET, RUN_ID, Path(scratch_str), args["save_total_limit"]
+            ) as publisher,
         ):
             working = Path(scratch_str)
             ckpt_dir = working / "checkpoints"
@@ -234,18 +288,14 @@ def main() -> None:
                 shutil.copyfile(receipt, out / receipt.name)
             shutil.copytree(ckpt_dir / "token-accounting", out / "token-accounting", dirs_exist_ok=True)
             runtime.write_json(out / "training-summary.json", summary)
-            # Upload training-summary.json to the HF bucket when running off-HF (e.g. Baseten).
-            if not runtime.RESULTS.is_dir():
-                subprocess.run(
-                    [
-                        "hf",
-                        "buckets",
-                        "cp",
-                        str(out / "training-summary.json"),
-                        f"hf://buckets/{BUCKET}/{RUN_ID}/training-summary.json",
-                    ],
-                    check=True,
-                )
+
+            # Always persist metadata receipts to the HF bucket (required when running on Baseten).
+            upload_items = [
+                (out / "training-summary.json", f"{RUN_ID}/training-summary.json"),
+                (out / "train.yaml", f"{RUN_ID}/train.yaml"),
+                (out / "replica-preflight.json", f"{RUN_ID}/replica-preflight.json"),
+            ]
+            api.batch_bucket_files(CHECKPOINTS_BUCKET, add=upload_items)
             print(
                 f"Calibrated GRPO finished at step {state['global_step']} "
                 f"({'budget stop' if stopped_by_budget else 'complete'}) "
