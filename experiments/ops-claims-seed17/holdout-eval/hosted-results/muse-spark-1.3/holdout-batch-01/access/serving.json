@@ -1,0 +1,10 @@
+{
+  "provider": "meta-model-api",
+  "base_url": "https://api.meta.ai/v1",
+  "model": "muse-spark-1.3",
+  "temperature": 1.0,
+  "max_tokens": 4096,
+  "extra_body": null,
+  "requester_model": "anthropic/claude-haiku-5.5",
+  "requester_url": "https://openrouter.ai/api/v1"
+}

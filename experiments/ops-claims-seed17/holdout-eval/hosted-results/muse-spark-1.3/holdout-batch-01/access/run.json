@@ -1,0 +1,33 @@
+{
+  "protocol_revision": "claims-evaluation-v2",
+  "dataset_sha256": "10741e5959d2ac8578bb7915b3ba0cf6fc030cc9f3cfdd1f3073f484dd605499",
+  "selected_dataset_sha256": "1823b051cc093d9bc1f45a72f9b88211253bb0ab628321c7663be89a567f48d3",
+  "samples": 1,
+  "expected_episodes": 6,
+  "expected_keys_sha256": "578f682fbe43bf705599925829862d9b6390c9b35d28c9584f164987a115c7df",
+  "checkpoint_id": "hosted:meta-model-api:muse-spark-1.3",
+  "serving_config_id": "sha256:f4b2f7a76556064a636bca2e008fb3e739b1e65142f0be878f4bcbf82023628b",
+  "model": "muse-spark-1.3",
+  "temperature": 1.0,
+  "max_tokens": 4096,
+  "max_turns": 20,
+  "extra_body": null,
+  "customer_backend": "llm",
+  "customer_model": "anthropic/claude-haiku-5.5",
+  "customer_base_url": "https://openrouter.ai/api/v1",
+  "customer_temperature": 0.7,
+  "max_customer_turns": 8,
+  "costs": [
+    0.4,
+    0.5,
+    0.25
+  ],
+  "assessment_required": true,
+  "treatment": {
+    "prompt": "guided",
+    "decision_mode": "belief_rule",
+    "method": "agent",
+    "extraction_schema": null,
+    "training_sha256": null
+  }
+}

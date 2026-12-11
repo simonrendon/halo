@@ -1,0 +1,470 @@
+{
+  "holdout-batch-02": {
+    "muse-spark-1.3": {
+      "refunds": {
+        "utility": 0.875,
+        "harmful": 0.08333333333333333,
+        "brier": 0.07363229166666671,
+        "ece": 0.0965625,
+        "evidence_coverage": 0.8472222222222222,
+        "escalated": 0.0,
+        "api_failure_rate": 0.0,
+        "turns": 4.609375,
+        "auroc": 0.9822048611111112,
+        "mean_p": 0.41572916666666665,
+        "true_rate": 0.5,
+        "bias": -0.08427083333333335,
+        "mean_logit_shift": 1.4800000000000002,
+        "oof_brier": 0.06038084003610581
+      },
+      "access": {
+        "utility": 0.8583333333333334,
+        "harmful": 0.0625,
+        "brier": 0.05894247311827958,
+        "ece": 0.04564516129032256,
+        "evidence_coverage": 0.8506944444444441,
+        "escalated": 0.036458333333333336,
+        "api_failure_rate": 0.03125,
+        "turns": 4.697916666666667,
+        "auroc": 0.9863425925925926,
+        "mean_p": 0.46220430107526883,
+        "true_rate": 0.4838709677419355,
+        "bias": -0.021666666666666667,
+        "mean_logit_shift": 0.7400000000000002,
+        "oof_brier": 0.059939999677925945
+      },
+      "macro_utility": 0.8666666666666667
+    },
+    "gpt-oss-120b": {
+      "refunds": {
+        "utility": 0.8054687500000001,
+        "harmful": 0.13020833333333334,
+        "brier": 0.10508124999999997,
+        "ece": 0.09385416666666653,
+        "evidence_coverage": 0.49131944444444464,
+        "escalated": 0.005208333333333333,
+        "api_failure_rate": 0.0,
+        "turns": 4.15625,
+        "auroc": 0.9156358506944444,
+        "mean_p": 0.42343749999999997,
+        "true_rate": 0.5,
+        "bias": -0.07656250000000003,
+        "mean_logit_shift": 0.6700000000000002,
+        "oof_brier": 0.10321088771541936
+      },
+      "access": {
+        "utility": 0.6638020833333333,
+        "harmful": 0.21875,
+        "brier": 0.19243229166666684,
+        "ece": 0.18489583333333337,
+        "evidence_coverage": 0.6822916666666675,
+        "escalated": 0.015625,
+        "api_failure_rate": 0.0,
+        "turns": 4.885416666666667,
+        "auroc": 0.8277452256944444,
+        "mean_p": 0.3151041666666667,
+        "true_rate": 0.5,
+        "bias": -0.18489583333333331,
+        "mean_logit_shift": 1.6200000000000003,
+        "oof_brier": 0.15595945312912782
+      },
+      "macro_utility": 0.7346354166666667
+    },
+    "grpo-checkpoint-120": {
+      "refunds": {
+        "utility": 0.65859375,
+        "harmful": 0.22395833333333334,
+        "brier": 0.18675729166666666,
+        "ece": 0.1359375,
+        "evidence_coverage": 0.7829861111111112,
+        "escalated": 0.041666666666666664,
+        "api_failure_rate": 0.0,
+        "turns": 6.869791666666667,
+        "auroc": 0.8162977430555556,
+        "mean_p": 0.4295833333333334,
+        "true_rate": 0.5,
+        "bias": -0.07041666666666663,
+        "mean_logit_shift": 0.5800000000000003,
+        "oof_brier": 0.18521196515790503
+      },
+      "access": {
+        "utility": 0.7598958333333333,
+        "harmful": 0.16145833333333334,
+        "brier": 0.1409265625,
+        "ece": 0.12088541666666665,
+        "evidence_coverage": 0.8385416666666666,
+        "escalated": 0.005208333333333333,
+        "api_failure_rate": 0.0,
+        "turns": 6.239583333333333,
+        "auroc": 0.8717990451388888,
+        "mean_p": 0.38713541666666657,
+        "true_rate": 0.5,
+        "bias": -0.11286458333333343,
+        "mean_logit_shift": 1.1700000000000002,
+        "oof_brier": 0.12914113967504473
+      },
+      "macro_utility": 0.7092447916666667
+    },
+    "base": {
+      "refunds": {
+        "utility": 0.56796875,
+        "harmful": 0.3072916666666667,
+        "brier": 0.22749687500000002,
+        "ece": 0.1728125,
+        "evidence_coverage": 0.6753472222222222,
+        "escalated": 0.010416666666666666,
+        "api_failure_rate": 0.0,
+        "turns": 5.447916666666667,
+        "auroc": 0.7707790798611112,
+        "mean_p": 0.45895833333333336,
+        "true_rate": 0.5,
+        "bias": -0.04104166666666664,
+        "mean_logit_shift": 0.7100000000000002,
+        "oof_brier": 0.2278230434042827
+      },
+      "access": {
+        "utility": 0.6807291666666666,
+        "harmful": 0.21354166666666666,
+        "brier": 0.18306145833333334,
+        "ece": 0.14156249999999998,
+        "evidence_coverage": 0.689236111111111,
+        "escalated": 0.015625,
+        "api_failure_rate": 0.0,
+        "turns": 5.083333333333333,
+        "auroc": 0.7951931423611112,
+        "mean_p": 0.37875,
+        "true_rate": 0.5,
+        "bias": -0.12125000000000002,
+        "mean_logit_shift": 1.1,
+        "oof_brier": 0.17551462668020204
+      },
+      "macro_utility": 0.6243489583333333
+    },
+    "sft-checkpoint-82": {
+      "refunds": {
+        "utility": 0.49895833333333334,
+        "harmful": 0.3489583333333333,
+        "brier": 0.2725692708333333,
+        "ece": 0.23046875000000003,
+        "evidence_coverage": 0.71875,
+        "escalated": 0.010416666666666666,
+        "api_failure_rate": 0.0,
+        "turns": 19.947916666666668,
+        "auroc": 0.6994357638888888,
+        "mean_p": 0.38546874999999997,
+        "true_rate": 0.5,
+        "bias": -0.11453125000000003,
+        "mean_logit_shift": 1.4000000000000004,
+        "oof_brier": 0.2588885012473453
+      },
+      "access": {
+        "utility": 0.6458333333333334,
+        "harmful": 0.23958333333333334,
+        "brier": 0.19741471354166665,
+        "ece": 0.1800260416666667,
+        "evidence_coverage": 0.7638888888888888,
+        "escalated": 0.0,
+        "api_failure_rate": 0.0,
+        "turns": 19.71875,
+        "auroc": 0.8168402777777778,
+        "mean_p": 0.325703125,
+        "true_rate": 0.5,
+        "bias": -0.17429687500000002,
+        "mean_logit_shift": 1.4700000000000002,
+        "oof_brier": 0.16756648296603247
+      },
+      "macro_utility": 0.5723958333333333
+    },
+    "sft-checkpoint-164": {
+      "refunds": {
+        "utility": 0.42994791666666665,
+        "harmful": 0.3958333333333333,
+        "brier": 0.3043046875,
+        "ece": 0.25890625000000006,
+        "evidence_coverage": 0.6597222222222222,
+        "escalated": 0.010416666666666666,
+        "api_failure_rate": 0.0,
+        "turns": 19.822916666666668,
+        "auroc": 0.6278754340277778,
+        "mean_p": 0.35734375,
+        "true_rate": 0.5,
+        "bias": -0.14265624999999998,
+        "mean_logit_shift": 1.54,
+        "oof_brier": 0.277376058772779
+      },
+      "access": {
+        "utility": 0.62265625,
+        "harmful": 0.2552083333333333,
+        "brier": 0.22027760416666667,
+        "ece": 0.19703125,
+        "evidence_coverage": 0.6961805555555555,
+        "escalated": 0.010416666666666666,
+        "api_failure_rate": 0.0,
+        "turns": 19.973958333333332,
+        "auroc": 0.74560546875,
+        "mean_p": 0.35015624999999995,
+        "true_rate": 0.5,
+        "bias": -0.14984375000000005,
+        "mean_logit_shift": 1.2500000000000002,
+        "oof_brier": 0.20104805068269893
+      },
+      "macro_utility": 0.5263020833333334
+    }
+  },
+  "holdout-batch-01": {},
+  "paired_bootstrap_hb02": {
+    "grpo-checkpoint-120 - base": {
+      "refunds": [
+        0.090625,
+        -0.008600260416666665,
+        0.18828124999999998
+      ],
+      "access": [
+        0.07916666666666666,
+        -0.008072916666666666,
+        0.1669270833333333
+      ],
+      "macro": [
+        0.08489583333333334,
+        0.01861979166666667,
+        0.1509114583333333
+      ]
+    },
+    "grpo-checkpoint-120 - sft-checkpoint-82": {
+      "refunds": [
+        0.15963541666666667,
+        0.05052083333333333,
+        0.26927083333333335
+      ],
+      "access": [
+        0.1140625,
+        0.035937500000000004,
+        0.19479166666666667
+      ],
+      "macro": [
+        0.13684895833333333,
+        0.06991861979166666,
+        0.20351562499999998
+      ]
+    },
+    "grpo-checkpoint-120 - sft-checkpoint-164": {
+      "refunds": [
+        0.22864583333333335,
+        0.12369791666666667,
+        0.3346354166666667
+      ],
+      "access": [
+        0.13723958333333333,
+        0.05442708333333333,
+        0.22291666666666665
+      ],
+      "macro": [
+        0.18294270833333334,
+        0.11614583333333334,
+        0.25000651041666655
+      ]
+    },
+    "grpo-checkpoint-120 - gpt-oss-120b": {
+      "refunds": [
+        -0.14687499999999998,
+        -0.22500651041666667,
+        -0.07004557291666676
+      ],
+      "access": [
+        0.09609374999999999,
+        0.0046875,
+        0.18828124999999998
+      ],
+      "macro": [
+        -0.025390624999999993,
+        -0.08568359374999998,
+        0.03307291666666667
+      ]
+    },
+    "sft-checkpoint-82 - base": {
+      "refunds": [
+        -0.06901041666666667,
+        -0.17318359375,
+        0.033860677083333235
+      ],
+      "access": [
+        -0.03489583333333334,
+        -0.12318359374999999,
+        0.04921875
+      ],
+      "macro": [
+        -0.051953125,
+        -0.120576171875,
+        0.015237630208333287
+      ]
+    },
+    "muse-spark-1.3 - grpo-checkpoint-120": {
+      "refunds": [
+        0.21640625,
+        0.13463541666666667,
+        0.2981770833333333
+      ],
+      "access": [
+        0.0984375,
+        0.01770833333333334,
+        0.18229817708333323
+      ],
+      "macro": [
+        0.157421875,
+        0.09908854166666667,
+        0.21666666666666665
+      ]
+    },
+    "muse-spark-1.3 - gpt-oss-120b": {
+      "refunds": [
+        0.06953125,
+        0.013541666666666667,
+        0.12890625
+      ],
+      "access": [
+        0.19453124999999996,
+        0.10259765625,
+        0.29297526041666655
+      ],
+      "macro": [
+        0.13203125,
+        0.077734375,
+        0.18632812499999998
+      ]
+    }
+  },
+  "trace_audit_hb02": {
+    "muse-spark-1.3": {
+      "refunds": {
+        "n": 192,
+        "max_turn_20_eps": 0,
+        "tool_errors": 0,
+        "pre_submit_errors": 0,
+        "post_submit_errors": 0,
+        "callbacks": 0,
+        "pw_callbacks": 0,
+        "pw_total": 0
+      },
+      "access": {
+        "n": 192,
+        "max_turn_20_eps": 0,
+        "tool_errors": 4,
+        "pre_submit_errors": 4,
+        "post_submit_errors": 0,
+        "callbacks": 0,
+        "pw_callbacks": 0,
+        "pw_total": 96
+      }
+    },
+    "gpt-oss-120b": {
+      "refunds": {
+        "n": 192,
+        "max_turn_20_eps": 0,
+        "tool_errors": 20,
+        "pre_submit_errors": 10,
+        "post_submit_errors": 10,
+        "callbacks": 0,
+        "pw_callbacks": 0,
+        "pw_total": 0
+      },
+      "access": {
+        "n": 192,
+        "max_turn_20_eps": 0,
+        "tool_errors": 13,
+        "pre_submit_errors": 12,
+        "post_submit_errors": 1,
+        "callbacks": 0,
+        "pw_callbacks": 0,
+        "pw_total": 96
+      }
+    },
+    "grpo-checkpoint-120": {
+      "refunds": {
+        "n": 192,
+        "max_turn_20_eps": 0,
+        "tool_errors": 183,
+        "pre_submit_errors": 162,
+        "post_submit_errors": 21,
+        "callbacks": 0,
+        "pw_callbacks": 0,
+        "pw_total": 0
+      },
+      "access": {
+        "n": 192,
+        "max_turn_20_eps": 0,
+        "tool_errors": 157,
+        "pre_submit_errors": 152,
+        "post_submit_errors": 5,
+        "callbacks": 0,
+        "pw_callbacks": 0,
+        "pw_total": 96
+      }
+    },
+    "base": {
+      "refunds": {
+        "n": 192,
+        "max_turn_20_eps": 0,
+        "tool_errors": 15,
+        "pre_submit_errors": 8,
+        "post_submit_errors": 7,
+        "callbacks": 0,
+        "pw_callbacks": 0,
+        "pw_total": 0
+      },
+      "access": {
+        "n": 192,
+        "max_turn_20_eps": 0,
+        "tool_errors": 4,
+        "pre_submit_errors": 4,
+        "post_submit_errors": 0,
+        "callbacks": 0,
+        "pw_callbacks": 0,
+        "pw_total": 96
+      }
+    },
+    "sft-checkpoint-82": {
+      "refunds": {
+        "n": 192,
+        "max_turn_20_eps": 190,
+        "tool_errors": 745,
+        "pre_submit_errors": 0,
+        "post_submit_errors": 745,
+        "callbacks": 0,
+        "pw_callbacks": 0,
+        "pw_total": 0
+      },
+      "access": {
+        "n": 192,
+        "max_turn_20_eps": 186,
+        "tool_errors": 767,
+        "pre_submit_errors": 7,
+        "post_submit_errors": 760,
+        "callbacks": 0,
+        "pw_callbacks": 0,
+        "pw_total": 96
+      }
+    },
+    "sft-checkpoint-164": {
+      "refunds": {
+        "n": 192,
+        "max_turn_20_eps": 186,
+        "tool_errors": 661,
+        "pre_submit_errors": 1,
+        "post_submit_errors": 660,
+        "callbacks": 0,
+        "pw_callbacks": 0,
+        "pw_total": 0
+      },
+      "access": {
+        "n": 192,
+        "max_turn_20_eps": 191,
+        "tool_errors": 685,
+        "pre_submit_errors": 7,
+        "post_submit_errors": 678,
+        "callbacks": 0,
+        "pw_callbacks": 0,
+        "pw_total": 96
+      }
+    }
+  }
+}

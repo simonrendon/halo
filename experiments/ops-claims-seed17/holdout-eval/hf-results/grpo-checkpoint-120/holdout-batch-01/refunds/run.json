@@ -1,0 +1,35 @@
+{
+  "protocol_revision": "claims-evaluation-v2",
+  "dataset_sha256": "10741e5959d2ac8578bb7915b3ba0cf6fc030cc9f3cfdd1f3073f484dd605499",
+  "selected_dataset_sha256": "426b06f3f14c7c47bc1e147045fa33d7f4913faa80041901c3cc852711a5764b",
+  "samples": 1,
+  "expected_episodes": 6,
+  "expected_keys_sha256": "578f682fbe43bf705599925829862d9b6390c9b35d28c9584f164987a115c7df",
+  "checkpoint_id": "sha256:28363d6a7521c17d1bc1a7bf7f5365c51e35210011201959b98016ef12d8f5c8",
+  "serving_config_id": "sha256:f9a8109f217adf1ac730c4f80d4ba88a814fbd9051c21f8d3456b342b34e7d47",
+  "model": "unsloth/gpt-oss-20b-BF16",
+  "temperature": 1.0,
+  "max_tokens": 4096,
+  "max_turns": 20,
+  "extra_body": {
+    "reasoning_effort": "low"
+  },
+  "customer_backend": "llm",
+  "customer_model": "anthropic/claude-haiku-5.5",
+  "customer_base_url": "https://openrouter.ai/api/v1",
+  "customer_temperature": 0.7,
+  "max_customer_turns": 8,
+  "costs": [
+    0.4,
+    0.5,
+    0.25
+  ],
+  "assessment_required": true,
+  "treatment": {
+    "prompt": "guided",
+    "decision_mode": "belief_rule",
+    "method": "agent",
+    "extraction_schema": null,
+    "training_sha256": null
+  }
+}
