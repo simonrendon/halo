@@ -1,0 +1,7 @@
+{
+  "state": "completed",
+  "run_id": "seed-17-holdout-baseten-req-v1",
+  "requester_model": "zai-org/GLM-5.2",
+  "limit_per_domain": 96,
+  "elapsed_seconds": 707.6
+}

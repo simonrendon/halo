@@ -1,0 +1,7 @@
+{
+  "id": "6b1c941e83f78225c49f457a",
+  "name": "halo-seed17-holdout-baseten-req-v1",
+  "url": "https://huggingface.co/jobs/simrendo/6b1c941e83f78225c49f457a",
+  "requester_model": "zai-org/GLM-5.2",
+  "limit_per_domain": 96
+}

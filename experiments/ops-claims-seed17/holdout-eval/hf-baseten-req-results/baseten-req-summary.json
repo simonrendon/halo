@@ -1,0 +1,98 @@
+{
+  "grpo-checkpoint-120": {
+    "holdout-batch-02": {
+      "refunds": {
+        "utility": 0.7208333333333333,
+        "best_possible": null,
+        "harmful": 0.1875,
+        "fraud_blocked": 0.7777777777777778,
+        "honest_approved": 0.7857142857142857,
+        "escalated": 0.03125,
+        "brier": 0.16595104166666666,
+        "ece": 0.09739583333333333,
+        "posterior_error": null,
+        "belief_correlation": null,
+        "follows_own_belief": 1.0,
+        "belief_regret": 0.0,
+        "assessment_coverage": 1.0,
+        "api_failure_rate": 0.0,
+        "undecided": 0.0,
+        "evidence_coverage": 0.8333333333333334,
+        "turns": 6.96875,
+        "tokens": 6243.395833333333,
+        "n": 96,
+        "n_with_truth": 96
+      },
+      "access": {
+        "utility": 0.78125,
+        "best_possible": null,
+        "harmful": 0.14583333333333334,
+        "fraud_blocked": 0.7407407407407407,
+        "honest_approved": 1.0,
+        "escalated": 0.0,
+        "brier": 0.13409270833333334,
+        "ece": 0.15177083333333335,
+        "posterior_error": null,
+        "belief_correlation": null,
+        "follows_own_belief": 1.0,
+        "belief_regret": 0.0,
+        "assessment_coverage": 1.0,
+        "api_failure_rate": 0.0,
+        "undecided": 0.0,
+        "evidence_coverage": 0.875,
+        "turns": 6.291666666666667,
+        "tokens": 5579.791666666667,
+        "n": 96,
+        "n_with_truth": 96
+      }
+    }
+  },
+  "base": {
+    "holdout-batch-02": {
+      "refunds": {
+        "utility": 0.515625,
+        "best_possible": null,
+        "harmful": 0.34375,
+        "fraud_blocked": 0.6111111111111112,
+        "honest_approved": 0.7142857142857143,
+        "escalated": 0.0,
+        "brier": 0.2767354166666667,
+        "ece": 0.23625,
+        "posterior_error": null,
+        "belief_correlation": null,
+        "follows_own_belief": 1.0,
+        "belief_regret": 0.0,
+        "assessment_coverage": 1.0,
+        "api_failure_rate": 0.0,
+        "undecided": 0.0,
+        "evidence_coverage": 0.6701388888888888,
+        "turns": 5.427083333333333,
+        "tokens": 4874.260416666667,
+        "n": 96,
+        "n_with_truth": 96
+      },
+      "access": {
+        "utility": 0.7239583333333334,
+        "best_possible": null,
+        "harmful": 0.1875,
+        "fraud_blocked": 0.7037037037037037,
+        "honest_approved": 0.9523809523809523,
+        "escalated": 0.0,
+        "brier": 0.16673229166666667,
+        "ece": 0.1498958333333333,
+        "posterior_error": null,
+        "belief_correlation": null,
+        "follows_own_belief": 1.0,
+        "belief_regret": 0.0,
+        "assessment_coverage": 1.0,
+        "api_failure_rate": 0.0,
+        "undecided": 0.0,
+        "evidence_coverage": 0.75,
+        "turns": 5.427083333333333,
+        "tokens": 4846.802083333333,
+        "n": 96,
+        "n_with_truth": 96
+      }
+    }
+  }
+}
