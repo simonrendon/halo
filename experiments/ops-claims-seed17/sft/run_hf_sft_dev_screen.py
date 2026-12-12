@@ -1,3 +1,4 @@
+# ruff: noqa: T201
 """Evaluate SFT checkpoint-82 and checkpoint-164 on the 300-case combined dev screen with tool_trace."""
 
 import hashlib
@@ -51,9 +52,7 @@ def stage_checkpoint_local(src: Path, dst: Path) -> None:
     shutil.rmtree(dst, ignore_errors=True)
     dst.mkdir(parents=True, exist_ok=True)
     files = [
-        p
-        for p in sorted(src.iterdir())
-        if p.is_file() and not p.name.startswith("optimizer") and p.suffix != ".pt"
+        p for p in sorted(src.iterdir()) if p.is_file() and not p.name.startswith("optimizer") and p.suffix != ".pt"
     ]
     total_gb = sum(p.stat().st_size for p in files) / (1024**3)
     print(f"Staging {len(files)} files ({total_gb:.2f} GiB) from {src.name}", flush=True)
@@ -75,7 +74,7 @@ def main() -> None:
         p = SCREEN_INPUTS / fname
         if digest(p) != expected_sha:
             raise ValueError(f"Dev dataset digest mismatch for {domain}")
-        rows = [l for l in p.read_text().splitlines() if l.strip()]
+        rows = [line for line in p.read_text().splitlines() if line.strip()]
         if len(rows) != expected_n:
             raise ValueError(f"Expected {expected_n} rows for {domain}, got {len(rows)}")
 
@@ -114,45 +113,87 @@ def main() -> None:
                 runtime.write_json(dest_root / "serving.json", serving)
 
                 env = {**runtime.runtime_env(rollout=True), "VLLM_SERVER_DEV_MODE": "0"}
-                with runtime.managed_process(
-                    runtime.rollout_command(flags), env, dest_root / "vllm.log"
-                ) as proc:
+                with runtime.managed_process(runtime.rollout_command(flags), env, dest_root / "vllm.log") as proc:
                     runtime.wait_for_servers([(8000, proc)], timeout=420)
                     print(f"vLLM ready for {variant['name']}", flush=True)
                     all_summaries[variant["name"]] = {}
                     for domain, fname, expected_n, _ in DOMAINS:
                         dest = dest_root / domain
                         cmd = [
-                            sys.executable, str(SCREEN_INPUTS / "traced_eval.py"),
-                            "--environment", "ops_claims", "--domain", domain,
-                            "--data", str(SCREEN_INPUTS / fname),
-                            "--prompt", "guided", "--decision-mode", "belief_rule",
-                            "--model", runtime.MODEL,
-                            "--checkpoint-id", f"sha256:{fingerprint}",
-                            "--serving-config-id", serving_id,
-                            "--base-url", "http://127.0.0.1:8000/v1",
-                            "--temperature", "1.0", "--max-tokens", "4096",
-                            "--extra-body", '{"reasoning_effort":"low"}',
-                            "--max-turns", "20", "--concurrency", "8", "--samples", "1",
-                            "--customer-backend", "llm",
-                            "--customer-model", runtime.REQUESTER,
-                            "--customer-base-url", runtime.REQUESTER_URL,
-                            "--customer-temperature", "0.7", "--max-customer-turns", "8",
-                            "--failure-policy", "include", "--out", str(dest),
+                            sys.executable,
+                            str(SCREEN_INPUTS / "traced_eval.py"),
+                            "--environment",
+                            "ops_claims",
+                            "--domain",
+                            domain,
+                            "--data",
+                            str(SCREEN_INPUTS / fname),
+                            "--prompt",
+                            "guided",
+                            "--decision-mode",
+                            "belief_rule",
+                            "--model",
+                            runtime.MODEL,
+                            "--checkpoint-id",
+                            f"sha256:{fingerprint}",
+                            "--serving-config-id",
+                            serving_id,
+                            "--base-url",
+                            "http://127.0.0.1:8000/v1",
+                            "--temperature",
+                            "1.0",
+                            "--max-tokens",
+                            "4096",
+                            "--extra-body",
+                            '{"reasoning_effort":"low"}',
+                            "--max-turns",
+                            "20",
+                            "--concurrency",
+                            "8",
+                            "--samples",
+                            "1",
+                            "--customer-backend",
+                            "llm",
+                            "--customer-model",
+                            runtime.REQUESTER,
+                            "--customer-base-url",
+                            runtime.REQUESTER_URL,
+                            "--customer-temperature",
+                            "0.7",
+                            "--max-customer-turns",
+                            "8",
+                            "--failure-policy",
+                            "include",
+                            "--out",
+                            str(dest),
                         ]
                         print(f"EVALUATING {variant['name']} {domain} n={expected_n}", flush=True)
                         subprocess.run(cmd, cwd=runtime.REPO, env=runtime.runtime_env(), check=True, timeout=1200)
                         overall = json.loads((dest / "summary.json").read_text())["overall"]
                         all_summaries[variant["name"]][domain] = overall
-                        print(f"COMPLETED {variant['name']} {domain}: util={overall['utility']:.3f} harm={overall['harmful']:.3f} brier={overall['brier']:.3f} evid={overall['evidence_coverage']:.3f}", flush=True)
+                        print(
+                            f"COMPLETED {variant['name']} {domain}: util={overall['utility']:.3f} harm={overall['harmful']:.3f} brier={overall['brier']:.3f} evid={overall['evidence_coverage']:.3f}",
+                            flush=True,
+                        )
             finally:
                 shutil.rmtree(local_ckpt, ignore_errors=True)
 
         runtime.write_json(out / "sft-dev-summary.json", all_summaries)
-        runtime.write_json(out / "status.json", {"state": "completed", "run_id": OUT_RUN_ID, "elapsed_seconds": round(time.monotonic() - started, 1)})
+        runtime.write_json(
+            out / "status.json",
+            {"state": "completed", "run_id": OUT_RUN_ID, "elapsed_seconds": round(time.monotonic() - started, 1)},
+        )
         print("SFT_DEV_SCREEN_COMPLETE=" + json.dumps(all_summaries), flush=True)
     except Exception as error:
-        runtime.write_json(out / "status.json", {"state": "failed", "run_id": OUT_RUN_ID, "error": str(error), "elapsed_seconds": round(time.monotonic() - started, 1)})
+        runtime.write_json(
+            out / "status.json",
+            {
+                "state": "failed",
+                "run_id": OUT_RUN_ID,
+                "error": str(error),
+                "elapsed_seconds": round(time.monotonic() - started, 1),
+            },
+        )
         raise
 
 

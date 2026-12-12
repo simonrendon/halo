@@ -1,28 +1,27 @@
+# ruff: noqa: T201
 """Resume registered seed-17 GRPO from r7 checkpoint-30 on h200x8 up to step 150."""
 
 import json
 import os
 import shutil
-import subprocess
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack, contextmanager
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 sys.path.insert(0, "/pilot")
 os.environ.setdefault("HALO_CLAIMS_HF_HOME", "/tmp/halo-hf-cache")
 
-from huggingface_hub import HfApi
-from ruamel.yaml import YAML
-
 import hf_ray_bootstrap as ray_boot
 import run_hf_registered as reg
 import seed17_runtime as runtime
 from hf_checkpoint_publish import CheckpointPublisher
 from hf_rollout_bundle import configure as configure_rollout_bundle
+from huggingface_hub import HfApi
+from ruamel.yaml import YAML
 
 
 @contextmanager
@@ -34,9 +33,7 @@ def shared_ray_head_only(out: Path):
     ray_boot.RAY_ROOT.mkdir(parents=True, exist_ok=True)
     env = {**runtime.runtime_env(), **ray_boot.RAY_LIMITS, "CUDA_VISIBLE_DEVICES": ""}
     head_log = out / "ray-head.log"
-    with runtime.managed_process(
-        [sys.executable, "/pilot/hf_ray_bootstrap.py", "head"], env, head_log
-    ) as proc:
+    with runtime.managed_process([sys.executable, "/pilot/hf_ray_bootstrap.py", "head"], env, head_log) as proc:
         deadline = time.monotonic() + 120
         ready = ray_boot.WORK / "ready.json"
         while not ready.is_file():
@@ -100,14 +97,10 @@ def main() -> None:
 
     timeout = int(os.environ["HF_JOB_TIMEOUT"])
     api = HfApi()
-    job = api.inspect_job(
-        job_id=os.environ["HF_JOB_ID"], namespace=os.environ["HF_JOB_OWNER"]
-    )
+    job = api.inspect_job(job_id=os.environ["HF_JOB_ID"], namespace=os.environ["HF_JOB_OWNER"])
     start = time.monotonic() - max(
         0.0,
-        (datetime.now(timezone.utc) - job.started_at).total_seconds()
-        if job.started_at
-        else 0.0,
+        (datetime.now(UTC) - job.started_at).total_seconds() if job.started_at else 0.0,
     )
     os.environ.pop("HALO_CLAIMS_GATE_START", None)
 
@@ -160,9 +153,7 @@ def main() -> None:
                         "VLLM_SERVER_DEV_MODE": "1",
                     }
                     proc = processes.enter_context(
-                        runtime.managed_process(
-                            runtime.rollout_command(flags), env, out / f"vllm-{port}.log"
-                        )
+                        runtime.managed_process(runtime.rollout_command(flags), env, out / f"vllm-{port}.log")
                     )
                     servers.append((port, proc))
                 runtime.wait_for_servers(servers)

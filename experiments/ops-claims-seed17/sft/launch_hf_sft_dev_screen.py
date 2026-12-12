@@ -1,3 +1,4 @@
+# ruff: noqa: T201
 """Upload SFT dev-screen inputs and launch 1x H200 300-case eval for SFT checkpoints 82 and 164."""
 
 import json

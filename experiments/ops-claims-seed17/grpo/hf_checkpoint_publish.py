@@ -33,14 +33,10 @@ def _publish(api, bucket, run_id, scratch, step, keep):
         if isinstance(entry, BucketFile)
     }
     if actual != {key: path.stat().st_size for key, path in files.items()}:
-        raise RuntimeError(
-            f"Published checkpoint {step} failed the file-size validation"
-        )
+        raise RuntimeError(f"Published checkpoint {step} failed the file-size validation")
     api.batch_bucket_files(bucket, add=[(marker, f"{prefix}/trainer_state.json")])
 
-    previous = sorted(
-        int(path.stem.rsplit("-", 1)[1]) for path in scratch.glob("published-*.json")
-    )
+    previous = sorted(int(path.stem.rsplit("-", 1)[1]) for path in scratch.glob("published-*.json"))
     if len(previous) >= keep:
         old = f"{run_id}/checkpoints/checkpoint-{previous[-keep]}"
         obsolete = [
@@ -86,16 +82,12 @@ class CheckpointPublisher:
             if status is None and time.monotonic() >= self.deadline:
                 raise TimeoutError("Checkpoint publication exceeded 15 minutes")
             if status:
-                raise RuntimeError(
-                    f"Checkpoint publication exited with status {status}"
-                )
+                raise RuntimeError(f"Checkpoint publication exited with status {status}")
             if status == 0:
                 self.process = None
 
         checkpoints = (self.scratch / "checkpoints").glob("checkpoint-*")
-        for path in sorted(
-            checkpoints, key=lambda path: int(path.name.rsplit("-", 1)[1])
-        ):
+        for path in sorted(checkpoints, key=lambda path: int(path.name.rsplit("-", 1)[1])):
             step = int(path.name.rsplit("-", 1)[1])
             if step in self.submitted or not (path / "trainer_state.json").is_file():
                 continue

@@ -1,3 +1,4 @@
+# ruff: noqa: T201
 """Reload and evaluate r7 checkpoint-30 on 1x H200 with local NVMe weight staging."""
 
 import hashlib
@@ -62,9 +63,7 @@ def main() -> None:
     eval_root = out / f"evaluation-step{step}"
     eval_root.mkdir(parents=True, exist_ok=True)
 
-    with runtime.managed_process(
-        runtime.rollout_command(flags), env, eval_root / "reload-vllm.log"
-    ) as process:
+    with runtime.managed_process(runtime.rollout_command(flags), env, eval_root / "reload-vllm.log") as process:
         fingerprint = runtime.weights_fingerprint(local_ckpt)
         serving = {
             "runtime": "pinned Halo vLLM 0.32.0",
@@ -76,9 +75,7 @@ def main() -> None:
                 (runtime.REPO / "jinja-templates/gpt-oss/gpt-oss-harmony.jinja").read_bytes()
             ).hexdigest(),
         }
-        serving_id = hashlib.sha256(
-            json.dumps(serving, sort_keys=True).encode()
-        ).hexdigest()
+        serving_id = hashlib.sha256(json.dumps(serving, sort_keys=True).encode()).hexdigest()
         runtime.write_json(eval_root / "reload-serving.json", serving)
         runtime.wait_for_servers([(8000, process)], timeout=300)
         print("vLLM server ready for checkpoint-30", flush=True)
@@ -133,9 +130,7 @@ def main() -> None:
                 check=True,
                 timeout=360,
             )
-            summaries[domain] = json.loads((destination / "summary.json").read_text())[
-                "overall"
-            ]
+            summaries[domain] = json.loads((destination / "summary.json").read_text())["overall"]
         runtime.write_json(eval_root / "evaluation-summary.json", summaries)
         print("STEP30_EVAL_SUMMARY=" + json.dumps(summaries), flush=True)
 

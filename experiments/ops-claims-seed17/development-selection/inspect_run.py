@@ -1,10 +1,10 @@
+# ruff: noqa: T201
 """Read current HF status and development artifacts without submitting jobs."""
 
 import json
 from pathlib import Path
 
 from huggingface_hub import BucketFile, HfApi, HfFileSystem
-
 
 ROOT = Path(__file__).resolve().parent
 receipt = json.loads((ROOT / "hf-screen-v1-job.json").read_bytes())
@@ -21,8 +21,11 @@ except Exception as error:
 print("\n".join(lines)[-7000:], flush=True)
 fs = HfFileSystem()
 base = f"buckets/simrendo/halo-claims-checkpoints/{receipt['run_id']}"
-files = {entry.path for entry in api.list_bucket_tree("simrendo/halo-claims-checkpoints", prefix=receipt["run_id"], recursive=True)
-         if isinstance(entry, BucketFile)}
+files = {
+    entry.path
+    for entry in api.list_bucket_tree("simrendo/halo-claims-checkpoints", prefix=receipt["run_id"], recursive=True)
+    if isinstance(entry, BucketFile)
+}
 for variant in ("base", "checkpoint-45", "checkpoint-90", "checkpoint-120"):
     server_log = f"{receipt['run_id']}/{variant}/vllm.log"
     if server_log in files:
@@ -31,9 +34,22 @@ for variant in ("base", "checkpoint-45", "checkpoint-90", "checkpoint-120"):
     for domain in ("refunds", "access"):
         journal = f"{receipt['run_id']}/{variant}/{domain}/completed-episodes-journal.jsonl"
         if journal in files:
-            rows = [json.loads(line) for line in fs.read_bytes("buckets/simrendo/halo-claims-checkpoints/" + journal).splitlines() if line.strip()]
-            print(json.dumps({"variant": variant, "domain": domain, "completed_journal_episodes": len(rows),
-                              "api_failures": sum(bool(row.get("error")) for row in rows)}), flush=True)
+            rows = [
+                json.loads(line)
+                for line in fs.read_bytes("buckets/simrendo/halo-claims-checkpoints/" + journal).splitlines()
+                if line.strip()
+            ]
+            print(
+                json.dumps(
+                    {
+                        "variant": variant,
+                        "domain": domain,
+                        "completed_journal_episodes": len(rows),
+                        "api_failures": sum(bool(row.get("error")) for row in rows),
+                    }
+                ),
+                flush=True,
+            )
         if f"{receipt['run_id']}/{variant}/{domain}/eval.log" not in files:
             continue
         prefix = f"{base}/{variant}/{domain}"
@@ -41,6 +57,9 @@ for variant in ("base", "checkpoint-45", "checkpoint-90", "checkpoint-120"):
             log = fs.read_bytes(prefix + "/eval.log").decode()
             output = log.splitlines()
             progress = [line for line in output if " done" in line]
-            print(json.dumps({"variant": variant, "domain": domain, "progress": progress[-1:] or output[-2:]}), flush=True)
+            print(
+                json.dumps({"variant": variant, "domain": domain, "progress": progress[-1:] or output[-2:]}),
+                flush=True,
+            )
         except FileNotFoundError:
             continue

@@ -36,10 +36,10 @@ partner_tracks:
   - "white-circle"
 
 # One line naming what you did, for example "Fused MoE router removes two host syncs per layer".
-title: ""
+title: "Async environmental GRPO on GPT-OSS 20B beats SFT, deterministic Bayes, and 120B zero-shot on security claims"
 
 # What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
-description: ""
+description: "Added the Ops Arena and Ops Claims multi-turn customer-operations RL environments, deterministic/hybrid Naive Bayes baselines, blind paraphrase-review and SFT curation tools (halo/environments/tasks/ops_arena/, scripts/environments/), and post-trained unsloth/gpt-oss-20b-BF16 on 8x H200 with Halo async environmental GRPO (4 FSDP2/LoRA trainer GPUs + native NCCL weight sync to vLLM 0.32.0 + bounded shared Ray actors) on standard-wording retail refunds only. Deterministic exact-text Bayes drops from 0.8516 on canonical templates to 0.5235 on paraphrases and collapses to 0.400 constant escalation on unseen prose, while 1-epoch Halo LoRA SFT peaks on synthetic generator refunds (0.739) and drops below Base on the sealed 384-case human-authored holdout-batch-02 (0.6243489583333333 -> 0.5723958333333333 at step 82 -> 0.5263020833333334 at step 164). GRPO step-120 reaches 0.7092447916666667 macro utility (+0.0849 over Base, 95% CI [+0.0186, +0.1509]; +0.1368 over SFT-82; replicated at +0.1313 macro with an independent zai-org/GLM-5.2 requester on Baseten) and transfers zero-shot to IT helpdesk access requests at 0.7598958333333333 utility—outperforming 6x larger openai/gpt-oss-120b (0.6638020833333333) by +0.0961 via spontaneous zero-shot discovery of out-of-band callback verification (13.5% -> 60.4%)."
 
 # The commit of whitecircle/halo's competition branch that your work starts from: 40 lowercase hex
 # characters. It has to be a Halo commit, not one of your own. setup.sh fills it in. Everything between it
@@ -60,11 +60,11 @@ base_commit: "f46dfdbb0bd1217101ed308fd449485d0602d01e"
 # With a reference row, this is its `compare.py measure` command at one point, or the trainer's launch line of
 # an rl or weight-sync row (README, "Measuring an optimization").
 run:
-  command: ""       # ONE command that reproduces your result
-  config: ""        # path of the configuration it uses, if any
+  command: "python scripts/environments/inference/eval_ops_arena.py --environment ops_claims --domain access --prompt guided --decision-mode belief_rule --customer-backend silent --data examples/grpo/environmental/ops-arena/frozen/access-final.jsonl --base-url http://127.0.0.1:8000/v1 --model unsloth/gpt-oss-20b-BF16 --checkpoint-id unsloth/gpt-oss-20b-BF16@5a6fe4c0c1a86147cb9dc1bb99486e61d12a3c9e --serving-config-id halo-vllm-0.32.0-tp1 --temperature 1.0 --max-tokens 4096 --max-turns 20 --extra-body '{\"reasoning_effort\":\"low\"}' --out /tmp/ops-claims-eval"
+  config: "examples/grpo/environmental/gptoss/vllm/gptoss-20b-ops-claims-lora-ep1.yaml"
   gpus: 1           # GPUs it needs, 1 to 8, on one node
-  hardware: ""      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
-  minutes: null     # how long the command takes on that hardware
+  hardware: "H200"  # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
+  minutes: 8        # how long the command takes on that hardware
 
 # ------------------------------------------------------------------------------------------------------------
 # 3. What you measured                                                                          (every track)
@@ -74,18 +74,26 @@ run:
 # and the same data. With a reference row, python scripts/benchmarks/reference/compare.py run measures both,
 # and compare.py report prints the block for this section (README, "Measuring an optimization").
 result:
-  metric: ""        # what you measured, for example "tokens per second per GPU" or "task success"
-  unit: ""
-  baseline: null    # headline number WITHOUT your change (base commit, or the base model)
-  value: null       # the same WITH it
-  repeats: null     # how many times you measured each side. At least 3.
-  seed: null
-  conditions: ""    # anything else that fixes the measurement: batch size, context length, sampling settings
+  metric: "decision utility"
+  unit: "utility"
+  baseline: 0.6243489583333333
+  value: 0.7092447916666667
+  repeats: 1
+  seed: 17
+  conditions: "1x H200, pinned Halo vLLM 0.32.0 (gpt_oss_text + openai_gptoss, triton MoE, max_model_len 49152), guided prompt + belief_rule decision mode, policy temp 1.0, max_tokens 4096, reasoning_effort low, max_turns 20; sealed 384-case human-authored holdout-batch-02 (192 refunds + 192 zero-shot access, prior 0.50) with anthropic/claude-haiku-5.5 requester at temp 0.7"
   # Every point you measured, slowdowns included, and every point your category requires. A submission that
   # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
   # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
   # and 128k.
-  points: []        # - {label: "seq 4k, batch 1", baseline: 41200, value: 48900}
+  points:
+    - {label: "holdout-batch-02 refunds (n=192, Haiku req)", baseline: 0.56796875, value: 0.65859375}
+    - {label: "holdout-batch-02 access zero-shot (n=192, Haiku req)", baseline: 0.6807291666666666, value: 0.7598958333333333}
+    - {label: "holdout-batch-02 refunds (n=96, Baseten GLM-5.2 req)", baseline: 0.515625, value: 0.7208333333333333}
+    - {label: "holdout-batch-02 access zero-shot (n=96, Baseten GLM-5.2 req)", baseline: 0.7239583333333334, value: 0.78125}
+    - {label: "holdout-batch-01 secondary refunds (n=6, Haiku req)", baseline: 0.08333333333333333, value: -0.375}
+    - {label: "holdout-batch-01 secondary access zero-shot (n=6, Haiku req)", baseline: 0.75, value: 0.75}
+    - {label: "combined-dev paraphrased refunds (n=100, Haiku req)", baseline: 0.6315, value: 0.7005}
+    - {label: "combined-dev access zero-shot (n=200, Haiku req)", baseline: 0.666, value: 0.64375}
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
@@ -108,17 +116,16 @@ optimization:
 # 5. Post-training tracks                                                                         (ft-* only)
 # ------------------------------------------------------------------------------------------------------------
 finetune:
-  checkpoint: ""        # HuggingFace repo with your checkpoint or adapter. Private while you work;
-                        # make it public for your final submission.
-  recipe: ""            # path of the Halo config you trained with
-  command: ""           # the training command you ran. Its seed goes in result.seed.
-  dataset: ""           # where your FULL training dataset is, on HuggingFace
-  dataset_code: ""      # path of the code that generated it
-  generated_with: []    # models that generated the data, each as "<service>: <model>"
-  eval_command: ""      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
-  eval_data: ""         # where your eval data is. Scores for the base model and yours go in result.baseline/.value
-  post: ""              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
-                        # about what you fine-tuned with Halo, with a link to your writeup
+  checkpoint: ""        # Pending public HF upload of grpo-checkpoint-120 (sha256:28363d6a...) before final_review: true
+  recipe: "experiments/ops-claims-seed17/grpo/outcome.yaml"
+  command: "CUDA_VISIBLE_DEVICES=0,1,2,3 torchrun --standalone --nproc_per_node=4 experiments/ops-claims-seed17/grpo/account_grpo_tokens.py experiments/ops-claims-seed17/grpo/outcome.yaml"
+  dataset: ""           # Pending public HF upload of 4,000-row v3 refunds train split before final_review: true
+  dataset_code: "scripts/environments/preparation/prepare_ops_claims_dataset.py"
+  generated_with:
+    - "OpenRouter: anthropic/claude-haiku-5.5"
+  eval_command: "python scripts/environments/inference/eval_ops_arena.py --environment ops_claims --domain access --prompt guided --decision-mode belief_rule --customer-backend silent --data examples/grpo/environmental/ops-arena/frozen/access-final.jsonl --base-url http://127.0.0.1:8000/v1 --model unsloth/gpt-oss-20b-BF16 --checkpoint-id unsloth/gpt-oss-20b-BF16@5a6fe4c0c1a86147cb9dc1bb99486e61d12a3c9e --serving-config-id halo-vllm-0.32.0-tp1 --temperature 1.0 --max-tokens 4096 --max-turns 20 --extra-body '{\"reasoning_effort\":\"low\"}' --out /tmp/ops-claims-eval"
+  eval_data: ""         # Pending public HF upload of sealed holdout-batch-02 / frozen eval sets before final_review: true
+  post: ""              # Pending X post URL linking to public writeup before final_review: true
 
 # ------------------------------------------------------------------------------------------------------------
 # 6. Best-use tracks                                                               (anything in partner_tracks)
@@ -126,8 +133,8 @@ finetune:
 # Every platform you list must also be in the "Platforms used" section of your writeup: what ran where, how
 # much, and why. A platform you don't disclose there can't count toward its partner's track.
 partner:
-  used: ""          # which partner platforms you used, and for what
-  url: ""           # where to look at what you built, for example a demo
+  used: "Modal (8x H100 pilots, 7-arm & 3-draw vLLM dev screens, 4-shard 39,100-test native CPU pytest verification), OpenRouter (anthropic/claude-haiku-5.5 interactive customer simulator during 8x H200 GRPO rollouts, 4,000 SFT demonstrations, and 396-case holdout eval), Nebius Token Factory (openai/gpt-oss-120b 300-case dev and 396-case holdout ceiling benchmarks), Baseten (zai-org/GLM-5.2 Model API second-requester robustness evaluation on 192 holdout-batch-02 cases + Truss 8x H200 calibrated-GRPO job config), White Circle (Halo container stack + Ops Arena conduct/helpfulness policy definitions and POST /api/events compliance auditor)"
+  url: ""
   video: ""
 
 # ------------------------------------------------------------------------------------------------------------
@@ -161,10 +168,20 @@ writeup: ""         # address of your writeup on your HuggingFace Space or on Lo
                     # are out. Cover: what you did and why, method, results, how to
                     # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
                     # a "Platforms used" section.
-artifacts: []       # paths with logs, traces or profiles
-agents: []          # coding agents used: - {name: "Claude Code", model: "..."}
-notes: ""           # free form: anything else the judges should know
-limitations: ""     # free form: where it does not help, what it costs, what you did not test
+artifacts:
+  - "experiments/ops-claims-seed17/holdout-eval/holdout-analysis-summary.json"
+  - "experiments/ops-claims-seed17/holdout-eval/baseten-req-analysis-summary.json"
+  - "experiments/ops-claims-seed17/development-selection/tool-error-audit.json"
+  - "experiments/ops-claims-seed17/sft/sft-summary.json"
+  - "experiments/ops-claims-seed17/sft/dev-screen-results/sft-dev-summary.json"
+  - "experiments/ops-claims-seed17/hosted-ceiling/ceiling-summary.json"
+  - "experiments/ops-claims-seed17/grpo/receipts/hf-r7-verification.json"
+  - "human-docs/cookbooks/halo-ops-claims-results.md"
+agents:
+  - {name: "Claude Code", model: "Claude Opus 5.5"}
+  - {name: "Antigravity", model: "Gemini"}
+notes: "Full technical report in human-docs/cookbooks/halo-ops-claims-results.md. Calibrated GRPO warm-start config (experiments/ops-claims-seed17/grpo/calibrated-grpo-from-sft82.yaml, calibration_weight=0.5, tool_error_penalty=0.15, beta=0.015) is staged as an unscored follow-up because Baseten promotional credits applied only to Model API inference, not GPU training jobs."
+limitations: "Single training seed (seed 17) and 1 draw per case on holdout-batch-02: pooled macro 95% CIs exclude zero on both Haiku (+0.0849 [+0.0186, +0.1509]) and Baseten GLM-5.2 (+0.1313 [+0.0471, +0.2135]), while individual 1-draw Haiku domain CIs narrowly graze zero (-0.0086 refunds, -0.0081 access). Outcome-only GRPO with tool_error_penalty=0.02 and beta=0.0 exhibits turn-2 placeholder lookup errors that self-correct on turn 3; SFT under gpt-oss-harmony.jinja without thinking channels omits <|channel|>final on the post-decision summary turn."
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.

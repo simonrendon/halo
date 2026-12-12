@@ -1,3 +1,4 @@
+# ruff: noqa: T201
 """Preflight Baseten Model API requester, upload runner, and launch 1x H200 second-requester check."""
 
 import argparse

@@ -87,7 +87,9 @@ the reward reads the hidden truth, and every decision carries the agent's probab
 the structure: `refunds` (retail claims) and `access` (helpdesk resets that may be account takeovers). Recipe:
 [`gptoss-20b-ops-claims-lora-ep1.yaml`](../../examples/grpo/environmental/gptoss/vllm/gptoss-20b-ops-claims-lora-ep1.yaml),
 trained on `refunds`, evaluated on both. The hypothesis, controls, frozen test sets and decision rules are fixed in
-the [Ops Claims protocol](halo-ops-claims-protocol.md).
+the [Ops Claims protocol](halo-ops-claims-protocol.md); the completed seed-17 Halo SFT and 8× H200 async-GRPO training
+runs, deterministic/hybrid comparisons, hosted 120B/Muse ceilings, and sealed 384-case human-authored holdout evaluation
+are reported in the [Ops Claims competition report](halo-ops-claims-results.md).
 
 ```bash
 halo run prepare-ops-claims-dataset --domain refunds --out data/ops_claims/refunds

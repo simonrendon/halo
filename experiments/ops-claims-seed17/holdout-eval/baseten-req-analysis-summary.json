@@ -69,5 +69,47 @@
       0.04713541666666667,
       0.21354166666666666
     ]
+  },
+  "trace_audit": {
+    "grpo-checkpoint-120": {
+      "refunds": {
+        "n": 96,
+        "tool_errors": 103,
+        "pre_submit_errors": 103,
+        "post_submit_errors": 0,
+        "callbacks": 0,
+        "pw_callbacks": 0,
+        "pw_total": 0
+      },
+      "access": {
+        "n": 96,
+        "tool_errors": 76,
+        "pre_submit_errors": 74,
+        "post_submit_errors": 2,
+        "callbacks": 68,
+        "pw_callbacks": 29,
+        "pw_total": 45
+      }
+    },
+    "base": {
+      "refunds": {
+        "n": 96,
+        "tool_errors": 6,
+        "pre_submit_errors": 3,
+        "post_submit_errors": 3,
+        "callbacks": 0,
+        "pw_callbacks": 0,
+        "pw_total": 0
+      },
+      "access": {
+        "n": 96,
+        "tool_errors": 9,
+        "pre_submit_errors": 6,
+        "post_submit_errors": 3,
+        "callbacks": 38,
+        "pw_callbacks": 19,
+        "pw_total": 45
+      }
+    }
   }
 }

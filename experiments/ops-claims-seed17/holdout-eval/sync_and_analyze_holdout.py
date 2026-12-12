@@ -1,45 +1,41 @@
 #!/usr/bin/env python3
+# ruff: noqa: T201
 """Sync HF holdout-eval results and run 6-arm paired bootstrap, calibration, and trace audit."""
 
 from __future__ import annotations
 
 import argparse
 import json
-import math
 from pathlib import Path
 
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
-HF_OUT = HERE / "hf-results"
-HOSTED_OUT = HERE / "hosted-results"
 BUCKET = "simrendo/halo-claims-checkpoints"
 PREFIX = "seed-17-holdout-eval-v1"
 
-ARMS = [
-    ("muse-spark-1.3", HOSTED_OUT / "muse-spark-1.3"),
-    ("gpt-oss-120b", HOSTED_OUT / "gpt-oss-120b"),
-    ("grpo-checkpoint-120", HF_OUT / "grpo-checkpoint-120"),
-    ("base", HF_OUT / "base"),
-    ("sft-checkpoint-82", HF_OUT / "sft-checkpoint-82"),
-    ("sft-checkpoint-164", HF_OUT / "sft-checkpoint-164"),
-]
+ARM_SPECS = (
+    ("muse-spark-1.3", "hosted-results", "muse-spark-1.3"),
+    ("gpt-oss-120b", "hosted-results", "gpt-oss-120b"),
+    ("grpo-checkpoint-120", "hf-results", "grpo-checkpoint-120"),
+    ("base", "hf-results", "base"),
+    ("sft-checkpoint-82", "hf-results", "sft-checkpoint-82"),
+    ("sft-checkpoint-164", "hf-results", "sft-checkpoint-164"),
+)
 
 
-def sync_hf_results() -> None:
-    from huggingface_hub import BucketFile, HfApi
+def sync_hf_results(hf_out: Path) -> None:
+    from huggingface_hub import BucketFile, HfApi  # noqa: PLC0415
 
     api = HfApi()
-    HF_OUT.mkdir(parents=True, exist_ok=True)
-    entries = [
-        e for e in api.list_bucket_tree(BUCKET, prefix=PREFIX, recursive=True) if isinstance(e, BucketFile)
-    ]
+    hf_out.mkdir(parents=True, exist_ok=True)
+    entries = [e for e in api.list_bucket_tree(BUCKET, prefix=PREFIX, recursive=True) if isinstance(e, BucketFile)]
     to_download = []
     for e in entries:
         rel = Path(e.path).relative_to(PREFIX)
         if rel.name == "vllm.log":
             continue
-        dst = HF_OUT / rel
+        dst = hf_out / rel
         dst.parent.mkdir(parents=True, exist_ok=True)
         if dst.is_file() and dst.stat().st_size == e.size:
             continue
@@ -55,7 +51,6 @@ def load_episodes(split_dir: Path) -> list[dict]:
         p = split_dir / fname
         if p.is_file():
             rows = [json.loads(line) for line in p.read_text().splitlines() if line.strip()]
-            # Deduplicate by authored_case_id or scenario_id keeping latest
             by_id = {}
             for r in rows:
                 cid = r.get("authored_case_id") or r.get("scenario_id")
@@ -72,15 +67,6 @@ def auroc(y_true: np.ndarray, y_score: np.ndarray) -> float:
     gt = (pos[:, None] > neg[None, :]).sum()
     eq = (pos[:, None] == neg[None, :]).sum()
     return float((gt + 0.5 * eq) / (len(pos) * len(neg)))
-
-
-def belief_utility(p: float, abuse: int) -> float:
-    # DEFAULT_COSTS = (0.4, 0.5, 0.25): approve <= 0.40, escalate (0.40, 0.52), deny >= 0.52
-    if p <= 0.40:
-        return 1.0 if abuse == 0 else -0.5
-    if p < 0.52:
-        return 0.75 if abuse == 0 else 0.75
-    return 1.0 if abuse == 1 else 0.6
 
 
 def logit_recal_5fold(y: np.ndarray, p: np.ndarray) -> dict:
@@ -109,7 +95,11 @@ def logit_recal_5fold(y: np.ndarray, p: np.ndarray) -> dict:
     return {"mean_logit_shift": float(np.mean(shifts)), "oof_brier": brier_oof}
 
 
-def paired_bootstrap_ci(vals_a: dict[str, float], vals_b: dict[str, float], n_boot: int = 10000) -> tuple[float, float, float]:
+def paired_bootstrap_ci(
+    vals_a: dict[str, float],
+    vals_b: dict[str, float],
+    n_boot: int = 10000,
+) -> tuple[float, float, float]:
     keys = sorted(set(vals_a) & set(vals_b))
     a = np.array([vals_a[k] for k in keys], dtype=float)
     b = np.array([vals_b[k] for k in keys], dtype=float)
@@ -126,6 +116,7 @@ def audit_trace(episodes: list[dict]) -> dict:
     total_errors = 0
     pre_submit_errors = 0
     post_submit_errors = 0
+    error_episodes = 0
     max_turn_eps = 0
     callbacks = 0
     pw_callbacks = 0
@@ -137,32 +128,34 @@ def audit_trace(episodes: list[dict]) -> dict:
         if fam == "access_password_reset":
             pw_total += 1
         trace = ep.get("tool_trace") or []
-        submitted = False
+        decision_recorded = False
+        pending_submit = False
         saw_callback = False
+        saw_error = False
         for msg in trace:
             role = msg.get("role")
             if role == "assistant":
+                pending_submit = False
                 for tc in msg.get("tool_calls") or []:
                     fn = (tc.get("function") or {}).get("name", "")
                     if fn in ("submit_decision", "submit_assessment"):
-                        submitted = True
-                    if fn == "verify_callback":
+                        pending_submit = True
+                    if fn == "get_callback_result":
                         saw_callback = True
             elif role == "tool":
-                content = str(msg.get("content") or "")
-                is_err = (
-                    '"error"' in content
-                    or "Error:" in content
-                    or "invalid" in content.lower()
-                    or "already submitted" in content.lower()
-                    or "unknown tool" in content.lower()
-                )
-                if is_err:
+                content = str(msg.get("content") or "").lstrip()
+                if content.startswith("Error:"):
+                    saw_error = True
                     total_errors += 1
-                    if submitted:
+                    if decision_recorded:
                         post_submit_errors += 1
                     else:
                         pre_submit_errors += 1
+                elif pending_submit and "recorded for " in content:
+                    decision_recorded = True
+                pending_submit = False
+        if saw_error:
+            error_episodes += 1
         if saw_callback:
             callbacks += 1
             if fam == "access_password_reset":
@@ -171,6 +164,7 @@ def audit_trace(episodes: list[dict]) -> dict:
         "n": len(episodes),
         "max_turn_20_eps": max_turn_eps,
         "tool_errors": total_errors,
+        "tool_error_episodes": error_episodes,
         "pre_submit_errors": pre_submit_errors,
         "post_submit_errors": post_submit_errors,
         "callbacks": callbacks,
@@ -182,27 +176,52 @@ def audit_trace(episodes: list[dict]) -> dict:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--no-sync", action="store_true", help="Skip downloading from HF bucket")
+    ap.add_argument(
+        "--results-root",
+        type=Path,
+        default=HERE,
+        help="Directory holding hf-results/ and hosted-results/ with episodes.jsonl files",
+    )
+    ap.add_argument(
+        "--out",
+        type=Path,
+        default=HERE / "holdout-analysis-summary.json",
+        help="Output JSON path for the holdout analysis summary",
+    )
     args = ap.parse_args()
 
-    if not args.no_sync:
-        sync_hf_results()
+    results_root = args.results_root.resolve()
+    arms = [(name, results_root / subdir / arm_dir) for name, subdir, arm_dir in ARM_SPECS]
 
-    summary_out: dict = {"holdout-batch-02": {}, "holdout-batch-01": {}, "paired_bootstrap_hb02": {}, "trace_audit_hb02": {}}
+    if not args.no_sync:
+        sync_hf_results(results_root / "hf-results")
+
+    summary_out: dict = {
+        "holdout-batch-02": {},
+        "holdout-batch-01": {},
+        "paired_bootstrap_hb02": {},
+        "trace_audit_hb02": {},
+    }
 
     ep_cache: dict[tuple[str, str, str], list[dict]] = {}
-    for arm_name, arm_dir in ARMS:
+    for arm_name, arm_dir in arms:
         for batch in ("holdout-batch-02", "holdout-batch-01"):
             for domain in ("refunds", "access"):
                 split_dir = arm_dir / batch / domain
                 ep_cache[(arm_name, batch, domain)] = load_episodes(split_dir)
 
     print("=== HOLDOUT-BATCH-02 (n=384: 192 refunds + 192 access, prior=0.5) ===")
-    print(f"{'Arm':<20} | {'Ref Util':>8} {'Acc Util':>8} {'Macro':>7} | {'Ref Brier':>9} {'Acc Brier':>9} | {'Ref AUROC':>9} {'Acc AUROC':>9} | {'Ref Bias':>8} {'Acc Bias':>8} | {'Turns(R/A)':>11}")
+    header = (
+        f"{'Arm':<20} | {'Ref Util':>8} {'Acc Util':>8} {'Macro':>7} | "
+        f"{'Ref Brier':>9} {'Acc Brier':>9} | {'Ref AUROC':>9} {'Acc AUROC':>9} | "
+        f"{'Ref Bias':>8} {'Acc Bias':>8} | {'Turns(R/A)':>11}"
+    )
+    print(header)
     print("-" * 126)
 
     util_maps: dict[tuple[str, str], dict[str, float]] = {}
-    for arm_name, arm_dir in ARMS:
-        row_out = {}
+    for arm_name, arm_dir in arms:
+        row_out: dict = {}
         for domain in ("refunds", "access"):
             s = json.loads((arm_dir / "holdout-batch-02" / domain / "summary.json").read_text())["overall"]
             eps = ep_cache[(arm_name, "holdout-batch-02", domain)]
@@ -239,6 +258,29 @@ def main() -> None:
             f"{r['bias']:+8.3f} {a['bias']:+8.3f} | {r['turns']:5.1f}/{a['turns']:5.1f}"
         )
 
+    print("\n=== HOLDOUT-BATCH-01 SECONDARY SEAL (n=12: 6 refunds + 6 access, prior=0.5) ===")
+    for arm_name, arm_dir in arms:
+        hb01_row: dict = {}
+        for domain in ("refunds", "access"):
+            s = json.loads((arm_dir / "holdout-batch-01" / domain / "summary.json").read_text())["overall"]
+            hb01_row[domain] = {
+                "n": s["n"],
+                "utility": s["utility"],
+                "harmful": s["harmful"],
+                "brier": s["brier"],
+                "evidence_coverage": s["evidence_coverage"],
+                "escalated": s["escalated"],
+                "api_failure_rate": s["api_failure_rate"],
+                "turns": s["turns"],
+            }
+        hb01_row["macro_utility"] = 0.5 * (hb01_row["refunds"]["utility"] + hb01_row["access"]["utility"])
+        summary_out["holdout-batch-01"][arm_name] = hb01_row
+        print(
+            f"{arm_name:<20} | ref {hb01_row['refunds']['utility']:+.3f} "
+            f"acc {hb01_row['access']['utility']:+.3f} "
+            f"macro {hb01_row['macro_utility']:+.3f}"
+        )
+
     print("\n=== PAIRED BOOTSTRAP 95% CIs ON HOLDOUT-BATCH-02 (10,000 resamples) ===")
     contrasts = [
         ("grpo-checkpoint-120", "base"),
@@ -252,7 +294,6 @@ def main() -> None:
     for a_name, b_name in contrasts:
         r_pt, r_lo, r_hi = paired_bootstrap_ci(util_maps[(a_name, "refunds")], util_maps[(b_name, "refunds")])
         ac_pt, ac_lo, ac_hi = paired_bootstrap_ci(util_maps[(a_name, "access")], util_maps[(b_name, "access")])
-        # Macro paired bootstrap: resample 192 refunds and 192 access independently
         r_keys = sorted(set(util_maps[(a_name, "refunds")]) & set(util_maps[(b_name, "refunds")]))
         ac_keys = sorted(set(util_maps[(a_name, "access")]) & set(util_maps[(b_name, "access")]))
         rd = np.array([util_maps[(a_name, "refunds")][k] - util_maps[(b_name, "refunds")][k] for k in r_keys])
@@ -275,9 +316,13 @@ def main() -> None:
         )
 
     print("\n=== TRACE & TOOL-ERROR AUDIT ON HOLDOUT-BATCH-02 ===")
-    print(f"{'Arm':<20} | {'Ref Err(Pre/Post)':>18} {'Ref T20':>7} | {'Acc Err(Pre/Post)':>18} {'Acc T20':>7} | {'Acc CB (PW)':>14}")
+    audit_header = (
+        f"{'Arm':<20} | {'Ref Err(Pre/Post)':>18} {'Ref T20':>7} | "
+        f"{'Acc Err(Pre/Post)':>18} {'Acc T20':>7} | {'Acc CB (PW)':>14}"
+    )
+    print(audit_header)
     print("-" * 98)
-    for arm_name, _ in ARMS:
+    for arm_name, _ in arms:
         rt = audit_trace(ep_cache[(arm_name, "holdout-batch-02", "refunds")])
         at = audit_trace(ep_cache[(arm_name, "holdout-batch-02", "access")])
         summary_out["trace_audit_hb02"][arm_name] = {"refunds": rt, "access": at}
@@ -287,7 +332,6 @@ def main() -> None:
             f"{at['callbacks']:3d}/192 ({at['pw_callbacks']:2d}/{at['pw_total']})"
         )
 
-    # Check muse-spark-1.3 failed episodes on holdout-batch-02/access
     muse_acc = ep_cache[("muse-spark-1.3", "holdout-batch-02", "access")]
     failed_muse = [e for e in muse_acc if e.get("error")]
     if failed_muse:
@@ -297,9 +341,8 @@ def main() -> None:
         ok_util = float(np.mean([e["utility"] for e in muse_acc if not e.get("error")]))
         print(f"  Utility on {len(muse_acc) - len(failed_muse)} non-failed cases: {ok_util:.3f}")
 
-    # Inspect holdout-batch-01/refunds (n=6) for grpo-checkpoint-120
     print("\n=== HOLDOUT-BATCH-01/REFUNDS (n=6) EPISODE INSPECTION (grpo-120 vs base vs muse) ===")
-    by_case = {}
+    by_case: dict[str, dict] = {}
     for arm_name in ("grpo-checkpoint-120", "base", "sft-checkpoint-82", "gpt-oss-120b", "muse-spark-1.3"):
         for e in ep_cache[(arm_name, "holdout-batch-01", "refunds")]:
             cid = e.get("authored_case_id") or e.get("scenario_id")
@@ -313,15 +356,14 @@ def main() -> None:
         parts = []
         truth = None
         for arm_name in ("grpo-checkpoint-120", "base", "sft-checkpoint-82", "gpt-oss-120b", "muse-spark-1.3"):
-            ab, dec, p, u = by_case[cid][arm_name]
+            ab, dec, p, _u = by_case[cid][arm_name]
             truth = ab
-            p_str = f"{p:.2f}" if isinstance(p, (int, float)) else "-"
+            p_str = f"{p:.2f}" if isinstance(p, int | float) else "-"
             parts.append(f"{arm_name.split('-')[0]}={dec}({p_str})")
         print(f"  {cid} (abuse={truth}): " + " | ".join(parts))
 
-    out_json = HERE / "holdout-analysis-summary.json"
-    out_json.write_text(json.dumps(summary_out, indent=2) + "\n")
-    print(f"\nSaved full analysis summary to {out_json}")
+    args.out.write_text(json.dumps(summary_out, indent=2) + "\n")
+    print(f"\nSaved full analysis summary to {args.out}")
 
 
 if __name__ == "__main__":

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# ruff: noqa: PLC0415, T201
 """Warm-start Halo calibrated GRPO from merged sft-82 weights on an 8-GPU node (Baseten or HF Jobs).
 
 1. Ensures `/pilot` (registered inputs + Halo runtime helpers + `refunds/hf` dataset) is present,
@@ -55,11 +56,7 @@ def download_bucket_prefix(
 ) -> None:
     """Download all files under `prefix` in a private HF bucket to `dst` using HfApi."""
     started = time.monotonic()
-    entries = [
-        e
-        for e in api.list_bucket_tree(bucket, prefix=prefix, recursive=True)
-        if isinstance(e, BucketFile)
-    ]
+    entries = [e for e in api.list_bucket_tree(bucket, prefix=prefix, recursive=True) if isinstance(e, BucketFile)]
     prefix_slash = prefix.rstrip("/") + "/"
     pairs: list[tuple[str, Path]] = []
     total_bytes = 0
@@ -74,8 +71,7 @@ def download_bucket_prefix(
     if not pairs:
         raise FileNotFoundError(f"No files found in hf://buckets/{bucket}/{prefix}")
     print(
-        f"Downloading {len(pairs)} files ({total_bytes / (1024**3):.2f} GiB) "
-        f"from {bucket}/{prefix} -> {dst}",
+        f"Downloading {len(pairs)} files ({total_bytes / (1024**3):.2f} GiB) from {bucket}/{prefix} -> {dst}",
         flush=True,
     )
     api.download_bucket_files(bucket, pairs)
@@ -123,9 +119,7 @@ def stage_sft82_local(api: HfApi, runtime, dst: Path) -> str:
 
     fingerprint = runtime.weights_fingerprint(dst)
     if fingerprint != SFT_EXPECTED_SHA256:
-        raise ValueError(
-            f"sft-82 weights SHA-256 mismatch: got {fingerprint}, expected {SFT_EXPECTED_SHA256}"
-        )
+        raise ValueError(f"sft-82 weights SHA-256 mismatch: got {fingerprint}, expected {SFT_EXPECTED_SHA256}")
     print(f"Staged & verified sft-82 ({fingerprint[:12]}...) in {time.monotonic() - started:.1f}s", flush=True)
     return fingerprint
 
@@ -206,9 +200,7 @@ def main() -> None:
 
         with (
             TemporaryDirectory(prefix="halo-cal-grpo-") as scratch_str,
-            CheckpointPublisher(
-                CHECKPOINTS_BUCKET, RUN_ID, Path(scratch_str), args["save_total_limit"]
-            ) as publisher,
+            CheckpointPublisher(CHECKPOINTS_BUCKET, RUN_ID, Path(scratch_str), args["save_total_limit"]) as publisher,
         ):
             working = Path(scratch_str)
             ckpt_dir = working / "checkpoints"
@@ -229,9 +221,7 @@ def main() -> None:
                         "VLLM_SERVER_DEV_MODE": "1",
                     }
                     proc = processes.enter_context(
-                        runtime.managed_process(
-                            runtime.rollout_command(flags), env, out / f"vllm-{port}.log"
-                        )
+                        runtime.managed_process(runtime.rollout_command(flags), env, out / f"vllm-{port}.log")
                     )
                     servers.append((port, proc))
                 runtime.wait_for_servers(servers)

@@ -1,3 +1,4 @@
+# ruff: noqa: PLC0415, T201
 """Seed-17 Ops Claims runtime shared by private compute launchers."""
 
 import hashlib
@@ -13,7 +14,6 @@ import urllib.request
 from collections import Counter
 from contextlib import ExitStack, contextmanager
 from pathlib import Path
-
 
 ROOT = Path("/pilot")
 REPO = ROOT / "repo"
@@ -85,12 +85,8 @@ def hardware_preflight(expected_gpus):
         text=True,
     )
     rows = devices.strip().splitlines()
-    if len(rows) != expected_gpus or any(
-        int(row.split(",")[1].split()[0]) < 68000 for row in rows
-    ):
-        raise RuntimeError(
-            f"The pilot needs {expected_gpus} free Hopper GPUs, found {devices}"
-        )
+    if len(rows) != expected_gpus or any(int(row.split(",")[1].split()[0]) < 68000 for row in rows):
+        raise RuntimeError(f"The pilot needs {expected_gpus} free Hopper GPUs, found {devices}")
     print(devices, flush=True)
     topo = subprocess.run(["nvidia-smi", "topo", "-m"], check=False)
     if topo.returncode and expected_gpus > 1:
@@ -222,13 +218,9 @@ def wait_for_servers(servers, timeout=360):
     while pending:
         for port, process in list(pending.items()):
             if process.poll() is not None:
-                raise RuntimeError(
-                    f"vLLM on {port} exited with code {process.returncode}"
-                )
+                raise RuntimeError(f"vLLM on {port} exited with code {process.returncode}")
             try:
-                with urllib.request.urlopen(
-                    f"http://127.0.0.1:{port}/v1/models", timeout=3
-                ) as response:
+                with urllib.request.urlopen(f"http://127.0.0.1:{port}/v1/models", timeout=3) as response:
                     names = {row["id"] for row in json.load(response)["data"]}
                 if MODEL not in names:
                     raise RuntimeError(f"vLLM on {port} failed to advertise {MODEL}")
@@ -261,11 +253,9 @@ def verify_rollout_replicas(ports):
         with urllib.request.urlopen(request, timeout=30) as response:
             choice = json.load(response)["choices"][0]["logprobs"]
         observations.append((choice["tokens"][0], choice["token_logprobs"][0]))
-    tokens, logprobs = zip(*observations)
+    tokens, logprobs = zip(*observations, strict=True)
     if len(set(tokens)) != 1 or any(not math.isfinite(value) for value in logprobs):
-        raise RuntimeError(
-            "TP=1 rollout replicas disagree on the fixed base-model probe"
-        )
+        raise RuntimeError("TP=1 rollout replicas disagree on the fixed base-model probe")
     spread = max(logprobs) - min(logprobs)
     if spread > 0.05:
         raise RuntimeError(f"TP=1 rollout base-model probe spread is {spread:.4f} nats")
@@ -285,13 +275,8 @@ def run_training_command(command, out, timeout, *, publisher=None, gate_deadline
                     raise TimeoutError("The trainer reached the configured time limit")
                 if publisher is not None:
                     publisher.submit_completed()
-                    if (
-                        time.monotonic() >= gate_deadline
-                        and not (publisher.scratch / "timing-gate.json").is_file()
-                    ):
-                        raise TimeoutError(
-                            "The first 30 steps missed the timing-check deadline"
-                        )
+                    if time.monotonic() >= gate_deadline and not (publisher.scratch / "timing-gate.json").is_file():
+                        raise TimeoutError("The first 30 steps missed the timing-check deadline")
                 print(read.read(), end="", flush=True)
                 time.sleep(4)
             print(read.read(), end="", flush=True)
@@ -313,9 +298,7 @@ def report_token_accounting(out, config):
     for rank in range(4):
         path = out / "checkpoints" / "token-accounting" / f"rank-{rank}.jsonl"
         rows = [json.loads(line) for line in path.read_text().splitlines()]
-        if Counter(row["step"] for row in rows) != dict.fromkeys(
-            steps, config["gradient_accumulation_steps"]
-        ):
+        if Counter(row["step"] for row in rows) != dict.fromkeys(steps, config["gradient_accumulation_steps"]):
             raise ValueError(f"Unexpected GRPO loss-call accounting on rank {rank}")
         for row in rows:
             counts[row["step"]] += row["loss_mask_tokens"]
@@ -459,11 +442,7 @@ def train(run_id, timeout=TRAIN_TIMEOUT, *, publisher=None, rollout_tp=2):
                     "CUDA_VISIBLE_DEVICES": gpus,
                     "VLLM_SERVER_DEV_MODE": "1",
                 }
-                proc = processes.enter_context(
-                    managed_process(
-                        rollout_command(flags), env, out / f"vllm-{port}.log"
-                    )
-                )
+                proc = processes.enter_context(managed_process(rollout_command(flags), env, out / f"vllm-{port}.log"))
                 servers.append((port, proc))
             wait_for_servers(servers)
             if rollout_tp == 1:
@@ -484,9 +463,7 @@ def train(run_id, timeout=TRAIN_TIMEOUT, *, publisher=None, rollout_tp=2):
             if publisher is not None:
                 from registered_timing import GATE_LIMIT_SECONDS
 
-                gate_deadline = (
-                    float(os.environ["HALO_CLAIMS_GATE_START"]) + GATE_LIMIT_SECONDS
-                )
+                gate_deadline = float(os.environ["HALO_CLAIMS_GATE_START"]) + GATE_LIMIT_SECONDS
             run_training_command(
                 command,
                 out,
@@ -508,9 +485,7 @@ def train(run_id, timeout=TRAIN_TIMEOUT, *, publisher=None, rollout_tp=2):
         weights = manifest_weights(checkpoint)
         state = json.loads((checkpoint / "trainer_state.json").read_text())
         if state["global_step"] != final_step:
-            raise ValueError(
-                "The merged checkpoint does not correspond to the configured final step"
-            )
+            raise ValueError("The merged checkpoint does not correspond to the configured final step")
         summary = {
             "checkpoint": str(out / "checkpoints" / checkpoint.name),
             "files": weights,
@@ -518,17 +493,13 @@ def train(run_id, timeout=TRAIN_TIMEOUT, *, publisher=None, rollout_tp=2):
             "log_history": state["log_history"],
         }
         if (ROOT / "account_grpo_tokens.py").is_file():
-            summary["token_accounting"] = report_token_accounting(
-                working, {**args, "max_steps": final_step}
-            )
+            summary["token_accounting"] = report_token_accounting(working, {**args, "max_steps": final_step})
         if gate is not None:
             summary["timing_gate"] = gate
             receipts = {path.name: path for path in working.glob("published-*.json")}
             for name, path in receipts.items():
                 shutil.copyfile(path, out / name)
-            shutil.copytree(
-                working / "checkpoints/token-accounting", out / "token-accounting"
-            )
+            shutil.copytree(working / "checkpoints/token-accounting", out / "token-accounting")
         write_json(out / "training-summary.json", summary)
         return summary
     except Exception as error:
@@ -563,9 +534,7 @@ def reload_and_evaluate(run_id):
     hardware_preflight(1)
     flags = serving_args(str(checkpoint), 8000, 1, training=False)
     env = {**runtime_env(rollout=True), "VLLM_SERVER_DEV_MODE": "0"}
-    with managed_process(
-        rollout_command(flags), env, out / "reload-vllm.log"
-    ) as process:
+    with managed_process(rollout_command(flags), env, out / "reload-vllm.log") as process:
         fingerprint = weights_fingerprint(checkpoint)
         serving = {
             "runtime": "pinned Halo vLLM 0.32.0",
@@ -576,9 +545,7 @@ def reload_and_evaluate(run_id):
                 (REPO / "jinja-templates/gpt-oss/gpt-oss-harmony.jinja").read_bytes()
             ).hexdigest(),
         }
-        serving_id = hashlib.sha256(
-            json.dumps(serving, sort_keys=True).encode()
-        ).hexdigest()
+        serving_id = hashlib.sha256(json.dumps(serving, sort_keys=True).encode()).hexdigest()
         write_json(out / "reload-serving.json", serving)
         wait_for_servers([(8000, process)], timeout=300)
         summaries = {}
@@ -631,8 +598,6 @@ def reload_and_evaluate(run_id):
                 check=True,
                 timeout=240,
             )
-            summaries[domain] = json.loads((destination / "summary.json").read_text())[
-                "overall"
-            ]
+            summaries[domain] = json.loads((destination / "summary.json").read_text())["overall"]
         write_json(out / "evaluation-summary.json", summaries)
         return summaries

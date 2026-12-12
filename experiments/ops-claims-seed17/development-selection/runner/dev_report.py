@@ -1,3 +1,4 @@
+# ruff: noqa: T201
 """Validate and compare the matched development checkpoint-selection episodes."""
 
 from __future__ import annotations
@@ -13,13 +14,13 @@ from pathlib import Path
 from statistics import mean
 
 from dev_diagnostics import summarize_lookup_diagnostics
+
 from halo.environments.tasks.ops_arena.evaluation import (
     case_cluster,
     compare_claims,
     summarize_claims,
     verify_claims_run,
 )
-
 
 MODEL = "unsloth/gpt-oss-20b-BF16"
 REQUESTER_MODEL = "anthropic/claude-haiku-5.5"
@@ -106,7 +107,9 @@ def load_arm(root: Path, variant: dict, domain: str, plan: dict, expected: dict)
         "strict_verification_passed": False,
         "eligible_for_selection": False,
         "problems": [],
-        "saved_artifacts": {name: (directory / name).is_file() for name in ("episodes.jsonl", "summary.json", "run.json")},
+        "saved_artifacts": {
+            name: (directory / name).is_file() for name in ("episodes.jsonl", "summary.json", "run.json")
+        },
     }
     path = directory / "episodes.jsonl"
     if not path.is_file():
@@ -231,9 +234,7 @@ def build_report(output_root: Path) -> dict:
     candidates = [name for name in names if name != "base"]
     pairs = [("base", name) for name in candidates] + list(itertools.combinations(candidates, 2))
     comparisons = {
-        domain: {
-            f"{a}_vs_{b}": compare_arms(a, arms[a][domain], b, arms[b][domain]) for a, b in pairs
-        }
+        domain: {f"{a}_vs_{b}": compare_arms(a, arms[a][domain], b, arms[b][domain]) for a, b in pairs}
         for domain in domains
     }
     for domain, contrasts in comparisons.items():
@@ -241,7 +242,9 @@ def build_report(output_root: Path) -> dict:
             if comparison["available"] or not comparison["problems"]:
                 continue
             # An absent partner does not invalidate an otherwise valid arm.
-            if not all(arms[name][domain].report["verified_population"] for name in (comparison["a"], comparison["b"])):
+            if not all(
+                arms[name][domain].report["verified_population"] for name in (comparison["a"], comparison["b"])
+            ):
                 continue
             affected = [comparison["b"]] if comparison["a"] == "base" else [comparison["a"], comparison["b"]]
             for name in affected:
@@ -260,13 +263,19 @@ def build_report(output_root: Path) -> dict:
         complete = all(run.report["verified_population"] for run in runs.values())
         eligible = all(run.report["eligible_for_selection"] for run in runs.values())
         if name != "base":
-            eligible = eligible and all(comparisons[domain][f"base_vs_{name}"]["eligible_for_selection"] for domain in domains)
+            eligible = eligible and all(
+                comparisons[domain][f"base_vs_{name}"]["eligible_for_selection"] for domain in domains
+            )
         reports[name] = {
             "domains": {domain: run.report for domain, run in runs.items()},
             "verified_population": complete,
             "eligible_for_selection": eligible,
-            "equal_domain_macro_utility": mean(run.report["overall"]["utility"] for run in runs.values()) if complete else None,
-            "raw_episode_pooled_utility": mean(episode["utility"] for run in runs.values() for episode in run.episodes) if complete else None,
+            "equal_domain_macro_utility": mean(run.report["overall"]["utility"] for run in runs.values())
+            if complete
+            else None,
+            "raw_episode_pooled_utility": mean(episode["utility"] for run in runs.values() for episode in run.episodes)
+            if complete
+            else None,
             "domain_episode_counts": {domain: len(run.episodes) for domain, run in runs.items()},
         }
     complete = all(variant["verified_population"] for variant in reports.values())
@@ -296,9 +305,7 @@ def build_report(output_root: Path) -> dict:
         ],
         "variants": reports,
         "comparisons": comparisons,
-        "macro_comparisons": {
-            f"{a}_vs_{b}": macro_comparison(a, b, arms, domains, comparisons) for a, b in pairs
-        },
+        "macro_comparisons": {f"{a}_vs_{b}": macro_comparison(a, b, arms, domains, comparisons) for a, b in pairs},
         "pooling": {
             "equal_domain_macro_utility": "Each domain has equal weight, regardless of episode count",
             "raw_episode_pooled_utility": "Each episode has equal weight; 100 refunds/200 access gives access twice the weight",
@@ -313,7 +320,11 @@ def main() -> None:
     report = build_report(args.output_root)
     destination = args.output_root / "comparison-report.json"
     destination.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
-    print(json.dumps({"report": str(destination), "status": report["status"], "selection_ready": report["selection_ready"]}))
+    print(
+        json.dumps(
+            {"report": str(destination), "status": report["status"], "selection_ready": report["selection_ready"]}
+        )
+    )
 
 
 if __name__ == "__main__":

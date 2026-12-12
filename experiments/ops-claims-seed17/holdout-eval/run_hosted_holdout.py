@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# ruff: noqa: PLC0415, T201
 """Run hosted ceiling baselines (Nebius gpt-oss-120b, Meta muse-spark-1.3, optional Baseten Model API)
 on sealed holdout-batch-02 (384 cases) and holdout-batch-01 (12 cases) from your Mac ($0 HF GPU).
 
@@ -122,8 +123,9 @@ def run_single(
     concurrency: int,
     limit: int,
 ) -> dict:
-    from scripts.environments.inference import eval_ops_arena as driver
     import traced_eval
+
+    from scripts.environments.inference import eval_ops_arena as driver
 
     dest.mkdir(parents=True, exist_ok=True)
     extra_body = arm["extra_body"]

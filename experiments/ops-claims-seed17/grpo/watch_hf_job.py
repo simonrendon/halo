@@ -1,3 +1,4 @@
+# ruff: noqa: T201
 """Poll a Hugging Face Job every minute and report changes only."""
 
 import argparse
@@ -27,9 +28,7 @@ def main():
             return 0 if stage == "COMPLETED" else 1
         time.sleep(max(0, min(60, deadline - time.monotonic())))
 
-    print(
-        "Monitoring timed out. The remote job can still be inspected by ID.", flush=True
-    )
+    print("Monitoring timed out. The remote job can still be inspected by ID.", flush=True)
     return 2
 
 

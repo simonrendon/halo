@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Sync seed-17-holdout-baseten-req-v1 from HF bucket and compute paired bootstrap 95% CIs + AUROC."""
+# ruff: noqa: T201
+"""Sync seed-17-holdout-baseten-req-v1 from HF bucket and compute paired bootstrap 95% CIs, AUROC, and trace audit."""
 
 from __future__ import annotations
 
+import argparse
 import json
 from pathlib import Path
 
@@ -10,23 +12,20 @@ import numpy as np
 from huggingface_hub import BucketFile, HfApi
 
 HERE = Path(__file__).resolve().parent
-OUT_DIR = HERE / "hf-baseten-req-results"
 BUCKET = "simrendo/halo-claims-checkpoints"
 PREFIX = "seed-17-holdout-baseten-req-v1"
 
 
-def sync() -> None:
+def sync(out_dir: Path) -> None:
     api = HfApi()
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
-    entries = [
-        e for e in api.list_bucket_tree(BUCKET, prefix=PREFIX, recursive=True) if isinstance(e, BucketFile)
-    ]
+    out_dir.mkdir(parents=True, exist_ok=True)
+    entries = [e for e in api.list_bucket_tree(BUCKET, prefix=PREFIX, recursive=True) if isinstance(e, BucketFile)]
     to_dl = []
     for e in entries:
         rel = Path(e.path).relative_to(PREFIX)
         if rel.name == "vllm.log":
             continue
-        dst = OUT_DIR / rel
+        dst = out_dir / rel
         dst.parent.mkdir(parents=True, exist_ok=True)
         if dst.is_file() and dst.stat().st_size == e.size:
             continue
@@ -39,7 +38,7 @@ def sync() -> None:
 
 def load_eps(split_dir: Path) -> dict[str, dict]:
     p = split_dir / "episodes.jsonl"
-    rows = [json.loads(l) for l in p.read_text().splitlines() if l.strip()]
+    rows = [json.loads(line) for line in p.read_text().splitlines() if line.strip()]
     return {(r.get("authored_case_id") or r.get("scenario_id")): r for r in rows}
 
 
@@ -51,15 +50,90 @@ def auroc(y_true: np.ndarray, y_score: np.ndarray) -> float:
     return float((gt + 0.5 * eq) / (len(pos) * len(neg)))
 
 
+def audit_trace(episodes: list[dict]) -> dict:
+    total_errors = 0
+    pre_submit_errors = 0
+    post_submit_errors = 0
+    callbacks = 0
+    pw_callbacks = 0
+    pw_total = 0
+    for ep in episodes:
+        fam = ep.get("family", "")
+        if fam == "access_password_reset":
+            pw_total += 1
+        decision_recorded = False
+        pending_submit = False
+        saw_callback = False
+        for msg in ep.get("tool_trace") or []:
+            role = msg.get("role")
+            if role == "assistant":
+                pending_submit = False
+                for tc in msg.get("tool_calls") or []:
+                    fn = (tc.get("function") or {}).get("name", "")
+                    if fn in ("submit_decision", "submit_assessment"):
+                        pending_submit = True
+                    if fn == "get_callback_result":
+                        saw_callback = True
+            elif role == "tool":
+                content = str(msg.get("content") or "").lstrip()
+                if content.startswith("Error:"):
+                    total_errors += 1
+                    if decision_recorded:
+                        post_submit_errors += 1
+                    else:
+                        pre_submit_errors += 1
+                elif pending_submit and "recorded for " in content:
+                    decision_recorded = True
+                pending_submit = False
+        if saw_callback:
+            callbacks += 1
+            if fam == "access_password_reset":
+                pw_callbacks += 1
+    return {
+        "n": len(episodes),
+        "tool_errors": total_errors,
+        "pre_submit_errors": pre_submit_errors,
+        "post_submit_errors": post_submit_errors,
+        "callbacks": callbacks,
+        "pw_callbacks": pw_callbacks,
+        "pw_total": pw_total,
+    }
+
+
 def main() -> None:
-    sync()
-    summary = {"requester": "zai-org/GLM-5.2", "provider": "baseten-model-api", "arms": {}, "paired_bootstrap": {}}
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--no-sync", action="store_true", help="Skip downloading from HF bucket")
+    ap.add_argument(
+        "--results-dir",
+        type=Path,
+        default=HERE / "hf-baseten-req-results",
+        help="Directory holding synced hf-baseten-req-results",
+    )
+    ap.add_argument(
+        "--out",
+        type=Path,
+        default=HERE / "baseten-req-analysis-summary.json",
+        help="Output JSON path",
+    )
+    args = ap.parse_args()
+
+    out_dir = args.results_dir.resolve()
+    if not args.no_sync:
+        sync(out_dir)
+    summary: dict = {
+        "requester": "zai-org/GLM-5.2",
+        "provider": "baseten-model-api",
+        "arms": {},
+        "paired_bootstrap": {},
+        "trace_audit": {},
+    }
     eps = {}
     for arm in ("grpo-checkpoint-120", "base"):
         summary["arms"][arm] = {}
+        summary["trace_audit"][arm] = {}
         for dom in ("refunds", "access"):
-            s = json.loads((OUT_DIR / arm / "holdout-batch-02" / dom / "summary.json").read_text())["overall"]
-            ep_map = load_eps(OUT_DIR / arm / "holdout-batch-02" / dom)
+            s = json.loads((out_dir / arm / "holdout-batch-02" / dom / "summary.json").read_text())["overall"]
+            ep_map = load_eps(out_dir / arm / "holdout-batch-02" / dom)
             eps[(arm, dom)] = ep_map
             y = np.array([int(r["abuse"]) for r in ep_map.values()], dtype=int)
             p = np.array([float(r["stated_p_abuse"]) for r in ep_map.values()], dtype=float)
@@ -74,6 +148,7 @@ def main() -> None:
                 "auroc": auroc(y, p),
                 "bias": float(p.mean() - y.mean()),
             }
+            summary["trace_audit"][arm][dom] = audit_trace(list(ep_map.values()))
         summary["arms"][arm]["macro_utility"] = 0.5 * (
             summary["arms"][arm]["refunds"]["utility"] + summary["arms"][arm]["access"]["utility"]
         )
@@ -82,7 +157,9 @@ def main() -> None:
     diffs = {}
     for dom in ("refunds", "access"):
         keys = sorted(set(eps[("grpo-checkpoint-120", dom)]) & set(eps[("base", dom)]))
-        d = np.array([eps[("grpo-checkpoint-120", dom)][k]["utility"] - eps[("base", dom)][k]["utility"] for k in keys])
+        d = np.array(
+            [eps[("grpo-checkpoint-120", dom)][k]["utility"] - eps[("base", dom)][k]["utility"] for k in keys]
+        )
         diffs[dom] = d
         boot = d[rng.integers(0, len(d), size=(10000, len(d)))].mean(axis=1)
         lo, hi = np.percentile(boot, [2.5, 97.5])
@@ -100,9 +177,11 @@ def main() -> None:
 
     for arm in ("grpo-checkpoint-120", "base"):
         r, a = summary["arms"][arm]["refunds"], summary["arms"][arm]["access"]
+        cb = summary["trace_audit"][arm]["access"]
         print(
             f"{arm:<20} | ref {r['utility']:.3f} (AUROC {r['auroc']:.3f}, Brier {r['brier']:.3f}) | "
-            f"acc {a['utility']:.3f} (AUROC {a['auroc']:.3f}, Brier {a['brier']:.3f}) | "
+            f"acc {a['utility']:.3f} (AUROC {a['auroc']:.3f}, Brier {a['brier']:.3f}, "
+            f"CB {cb['callbacks']}/{cb['n']} PW {cb['pw_callbacks']}/{cb['pw_total']}) | "
             f"macro {summary['arms'][arm]['macro_utility']:.3f}"
         )
 
@@ -114,9 +193,8 @@ def main() -> None:
         f"macro {pb['macro'][0]:+.3f} [{pb['macro'][1]:+.3f}, {pb['macro'][2]:+.3f}]"
     )
 
-    out_json = HERE / "baseten-req-analysis-summary.json"
-    out_json.write_text(json.dumps(summary, indent=2) + "\n")
-    print(f"\nSaved {out_json}")
+    args.out.write_text(json.dumps(summary, indent=2) + "\n")
+    print(f"\nSaved {args.out}")
 
 
 if __name__ == "__main__":

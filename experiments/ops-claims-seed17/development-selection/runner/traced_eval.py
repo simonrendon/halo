@@ -1,3 +1,4 @@
+# ruff: noqa: PLC0415
 """Preserve public conversation/tool messages around the frozen evaluation driver."""
 
 import copy

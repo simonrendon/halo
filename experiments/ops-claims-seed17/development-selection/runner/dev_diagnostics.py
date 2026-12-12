@@ -4,7 +4,6 @@ import json
 import math
 from collections import defaultdict
 
-
 CALLBACK = "get_callback_result"
 PASSWORD_RESET = "access_password_reset"
 TRACE_COUNTS = (

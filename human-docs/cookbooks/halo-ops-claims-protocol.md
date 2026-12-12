@@ -3,7 +3,8 @@
 The hypothesis, controls, metrics, test sets and decision rules for the Ops Claims training experiment, to be fixed
 before registered training and final scoring. Environment reference:
 [Ops Claims](../../agent-docs/training-methods/async-grpo/environments/tasks/ops-claims.md) ↗; runbook and baselines:
-the [Ops Arena cookbook](halo-ops-arena-cookbook.md#ops-claims).
+the [Ops Arena cookbook](halo-ops-arena-cookbook.md#ops-claims); completed registered training, sealed holdout
+evaluation, and disclosed amendments: [Ops Claims competition report](halo-ops-claims-results.md).
 
 ## Evaluation amendment v2
 

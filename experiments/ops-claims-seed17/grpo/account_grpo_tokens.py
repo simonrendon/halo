@@ -1,3 +1,4 @@
+# ruff: noqa: PLC0415, T201
 """Run the experimental trainer with per-rank loss-mask accounting at the loss call."""
 
 import json
@@ -11,18 +12,12 @@ from scripts.training.grpo import environmental
 
 
 class TokenAccountingTrainer(environmental.DistributedAsyncEnvironmentalGRPOTrainer):
-    def compute_loss(
-        self, model, inputs, return_outputs=False, num_items_in_batch=None
-    ):
+    def compute_loss(self, model, inputs, return_outputs=False, num_items_in_batch=None):
         if not model.training:
-            return super().compute_loss(
-                model, inputs, return_outputs, num_items_in_batch
-            )
+            return super().compute_loss(model, inputs, return_outputs, num_items_in_batch)
         mask = effective_loss_mask(inputs)
         if mask is None:
-            raise RuntimeError(
-                "Expected an environmental GRPO loss mask for token accounting"
-            )
+            raise RuntimeError("Expected an environmental GRPO loss mask for token accounting")
         tokens = mask.sum()
         loss = super().compute_loss(model, inputs, return_outputs, num_items_in_batch)
         directory = Path(self.args.output_dir) / "token-accounting"
@@ -68,11 +63,7 @@ class RegisteredTimingTrainer(TokenAccountingTrainer):
             try:
                 receipt = json.loads((directory / "published-15.json").read_bytes())
                 timings = {
-                    "step": [
-                        row["step_time"]
-                        for row in self.state.log_history
-                        if "step_time" in row
-                    ],
+                    "step": [row["step_time"] for row in self.state.log_history if "step_time" in row],
                     "eval": self._eval_times,
                     "save": self._save_times,
                 }
@@ -100,8 +91,6 @@ class RegisteredTimingTrainer(TokenAccountingTrainer):
 
 if __name__ == "__main__":
     environmental.DistributedAsyncEnvironmentalGRPOTrainer = (
-        RegisteredTimingTrainer
-        if os.environ.get("HALO_CLAIMS_GATE_START")
-        else TokenAccountingTrainer
+        RegisteredTimingTrainer if os.environ.get("HALO_CLAIMS_GATE_START") else TokenAccountingTrainer
     )
     environmental.main()

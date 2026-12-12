@@ -1,3 +1,4 @@
+# ruff: noqa: T201
 """Second-requester robustness check: evaluate grpo-checkpoint-120 vs base on holdout-batch-02
 using an independent non-Anthropic requester via Baseten Model API (https://inference.baseten.co/v1)."""
 
@@ -63,9 +64,7 @@ def stage_checkpoint_local(src: Path, dst: Path) -> None:
     shutil.rmtree(dst, ignore_errors=True)
     dst.mkdir(parents=True, exist_ok=True)
     files = [
-        p
-        for p in sorted(src.iterdir())
-        if p.is_file() and not p.name.startswith("optimizer") and p.suffix != ".pt"
+        p for p in sorted(src.iterdir()) if p.is_file() and not p.name.startswith("optimizer") and p.suffix != ".pt"
     ]
     total_gb = sum(p.stat().st_size for p in files) / (1024**3)
     print(f"Staging {len(files)} files ({total_gb:.2f} GiB) from {src.name}", flush=True)
@@ -165,9 +164,7 @@ def main() -> None:
                 runtime.write_json(dest_root / "serving.json", serving)
 
                 env = {**runtime.runtime_env(rollout=True), "VLLM_SERVER_DEV_MODE": "0"}
-                with runtime.managed_process(
-                    runtime.rollout_command(flags), env, dest_root / "vllm.log"
-                ) as proc:
+                with runtime.managed_process(runtime.rollout_command(flags), env, dest_root / "vllm.log") as proc:
                     runtime.wait_for_servers([(8000, proc)], timeout=420)
                     print(f"vLLM ready for {vname}", flush=True)
                     for batch, domain in pending:
@@ -176,35 +173,63 @@ def main() -> None:
                         cmd = [
                             sys.executable,
                             str(HOLDOUT_INPUTS / "traced_eval.py"),
-                            "--environment", "ops_claims",
-                            "--domain", domain,
-                            "--data", str(HOLDOUT_INPUTS / batch["cases"]),
-                            "--authored-grading", str(HOLDOUT_INPUTS / batch["grading"]),
-                            "--authored-prior", batch["prior"],
-                            "--prompt", "guided",
-                            "--decision-mode", "belief_rule",
-                            "--model", runtime.MODEL,
-                            "--checkpoint-id", f"sha256:{fingerprint}",
-                            "--serving-config-id", serving_id,
-                            "--base-url", "http://127.0.0.1:8000/v1",
-                            "--temperature", "1.0",
-                            "--max-tokens", "4096",
-                            "--extra-body", '{"reasoning_effort":"low"}',
-                            "--max-turns", "20",
-                            "--concurrency", CONCURRENCY,
-                            "--samples", "1",
-                            "--customer-backend", "llm",
-                            "--customer-model", args.requester_model,
-                            "--customer-base-url", BASETEN_URL,
-                            "--customer-api-key-env", "BASETEN_API_KEY",
-                            "--customer-temperature", "0.7",
-                            "--max-customer-turns", "8",
-                            "--failure-policy", "include",
-                            "--out", str(dest),
+                            "--environment",
+                            "ops_claims",
+                            "--domain",
+                            domain,
+                            "--data",
+                            str(HOLDOUT_INPUTS / batch["cases"]),
+                            "--authored-grading",
+                            str(HOLDOUT_INPUTS / batch["grading"]),
+                            "--authored-prior",
+                            batch["prior"],
+                            "--prompt",
+                            "guided",
+                            "--decision-mode",
+                            "belief_rule",
+                            "--model",
+                            runtime.MODEL,
+                            "--checkpoint-id",
+                            f"sha256:{fingerprint}",
+                            "--serving-config-id",
+                            serving_id,
+                            "--base-url",
+                            "http://127.0.0.1:8000/v1",
+                            "--temperature",
+                            "1.0",
+                            "--max-tokens",
+                            "4096",
+                            "--extra-body",
+                            '{"reasoning_effort":"low"}',
+                            "--max-turns",
+                            "20",
+                            "--concurrency",
+                            CONCURRENCY,
+                            "--samples",
+                            "1",
+                            "--customer-backend",
+                            "llm",
+                            "--customer-model",
+                            args.requester_model,
+                            "--customer-base-url",
+                            BASETEN_URL,
+                            "--customer-api-key-env",
+                            "BASETEN_API_KEY",
+                            "--customer-temperature",
+                            "0.7",
+                            "--max-customer-turns",
+                            "8",
+                            "--failure-policy",
+                            "include",
+                            "--out",
+                            str(dest),
                         ]
                         if args.limit > 0:
                             cmd.extend(["--limit", str(args.limit)])
-                        print(f"EVALUATING {vname} {bname}/{domain} (requester={args.requester_model}, limit={args.limit})", flush=True)
+                        print(
+                            f"EVALUATING {vname} {bname}/{domain} (requester={args.requester_model}, limit={args.limit})",
+                            flush=True,
+                        )
                         subprocess.run(cmd, cwd=runtime.REPO, env=runtime.runtime_env(), check=True, timeout=1800)
                         overall = json.loads((dest / "summary.json").read_text())["overall"]
                         all_summaries[vname][bname][domain] = overall

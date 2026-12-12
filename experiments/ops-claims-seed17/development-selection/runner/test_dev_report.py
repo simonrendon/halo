@@ -98,9 +98,14 @@ class DevelopmentReportTests(unittest.TestCase):
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
         self.plan = {
-            "domains": {"refunds": {"rows": 2, "sha256": "refunds-hash"}, "access": {"rows": 4, "sha256": "access-hash"}},
-            "variants": [{"name": name, "checkpoint_id": name + "-weights"} for name in
-                         ("base", "checkpoint-45", "checkpoint-90", "checkpoint-120")],
+            "domains": {
+                "refunds": {"rows": 2, "sha256": "refunds-hash"},
+                "access": {"rows": 4, "sha256": "access-hash"},
+            },
+            "variants": [
+                {"name": name, "checkpoint_id": name + "-weights"}
+                for name in ("base", "checkpoint-45", "checkpoint-90", "checkpoint-120")
+            ],
             "common_serving_id": "sha256:common-runtime",
         }
         self.write_plan()
@@ -108,16 +113,24 @@ class DevelopmentReportTests(unittest.TestCase):
         for variant in self.plan["variants"]:
             for domain, spec in self.plan["domains"].items():
                 metadata = expected | {
-                    "dataset_sha256": spec["sha256"], "expected_episodes": spec["rows"],
-                    "checkpoint_id": variant["checkpoint_id"], "selected_dataset_sha256": domain + "-selected",
+                    "dataset_sha256": spec["sha256"],
+                    "expected_episodes": spec["rows"],
+                    "checkpoint_id": variant["checkpoint_id"],
+                    "selected_dataset_sha256": domain + "-selected",
                     "expected_keys_sha256": domain + "-keys",
                     "treatment": {"method": "agent", "prompt": "guided", "decision_mode": "belief_rule"},
                 }
-                episodes = [{
-                    "run_metadata": metadata, "episode_key": str(index), "case_sha256": f"{domain}-{index}",
-                    "scenario_id": f"{domain}-dev-{index}-calm", "utility": float(domain == "refunds"),
-                    "stated_p_abuse": 0.5,
-                } for index in range(spec["rows"])]
+                episodes = [
+                    {
+                        "run_metadata": metadata,
+                        "episode_key": str(index),
+                        "case_sha256": f"{domain}-{index}",
+                        "scenario_id": f"{domain}-dev-{index}-calm",
+                        "utility": float(domain == "refunds"),
+                        "stated_p_abuse": 0.5,
+                    }
+                    for index in range(spec["rows"])
+                ]
                 self.write_episodes(variant["name"], domain, episodes)
 
     def write_plan(self):
@@ -129,12 +142,16 @@ class DevelopmentReportTests(unittest.TestCase):
         (directory / "episodes.jsonl").write_text("".join(json.dumps(episode) + "\n" for episode in episodes))
 
     def edit_episodes(self, variant, domain, edit):
-        episodes = [json.loads(line) for line in (self.root / variant / domain / "episodes.jsonl").read_text().splitlines()]
+        episodes = [
+            json.loads(line) for line in (self.root / variant / domain / "episodes.jsonl").read_text().splitlines()
+        ]
         edit(episodes)
         self.write_episodes(variant, domain, episodes)
 
     def change_metadata(self, key, value, *, variant="checkpoint-120", domain="access"):
-        self.edit_episodes(variant, domain, lambda episodes: [episode["run_metadata"].update({key: value}) for episode in episodes])
+        self.edit_episodes(
+            variant, domain, lambda episodes: [episode["run_metadata"].update({key: value}) for episode in episodes]
+        )
 
     def test_complete_report_retains_all_contrasts_and_distinguishes_pooling(self):
         result = report.build_report(self.root)
@@ -162,7 +179,12 @@ class DevelopmentReportTests(unittest.TestCase):
         for treatment in (
             {"method": "agent", "prompt": "explicit", "decision_mode": "belief_rule"},
             {"method": "hybrid", "prompt": "guided", "decision_mode": "belief_rule"},
-            {"method": "agent", "prompt": "guided", "decision_mode": "belief_rule", "extraction_schema": "public_kind_v2"},
+            {
+                "method": "agent",
+                "prompt": "guided",
+                "decision_mode": "belief_rule",
+                "extraction_schema": "public_kind_v2",
+            },
         ):
             with self.subTest(treatment=treatment):
                 self.change_metadata("treatment", treatment)
@@ -171,8 +193,12 @@ class DevelopmentReportTests(unittest.TestCase):
                 self.assertFalse(result["comparisons"]["access"]["base_vs_checkpoint-120"]["available"])
 
     def test_dataset_serving_requester_and_checkpoint_identity_are_checked(self):
-        for key, value in (("dataset_sha256", "different-data"), ("serving_config_id", "different-runtime"),
-                           ("customer_model", "different-requester"), ("checkpoint_id", "wrong-weights")):
+        for key, value in (
+            ("dataset_sha256", "different-data"),
+            ("serving_config_id", "different-runtime"),
+            ("customer_model", "different-requester"),
+            ("checkpoint_id", "wrong-weights"),
+        ):
             with self.subTest(key=key):
                 original = (self.root / "checkpoint-120/access/episodes.jsonl").read_text()
                 self.change_metadata(key, value)
@@ -188,7 +214,9 @@ class DevelopmentReportTests(unittest.TestCase):
         self.assertTrue(result["variants"]["checkpoint-120"]["verified_population"])
         self.assertFalse(result["variants"]["checkpoint-120"]["eligible_for_selection"])
         self.assertEqual(result["status"], "diagnostic")
-        self.assertIn("Case content differs", str(result["comparisons"]["access"]["base_vs_checkpoint-120"]["problems"]))
+        self.assertIn(
+            "Case content differs", str(result["comparisons"]["access"]["base_vs_checkpoint-120"]["problems"])
+        )
 
     def test_api_failure_preserves_population_and_only_allows_diagnostic_comparison(self):
         self.edit_episodes("checkpoint-120", "access", lambda episodes: episodes[0].update(error="request failed"))
@@ -215,7 +243,10 @@ class DevelopmentReportTests(unittest.TestCase):
         self.assertIn("Missing episodes.jsonl", str(result["problems"]))
 
     def test_duplicate_and_incomplete_populations_are_not_compared(self):
-        for edit in (lambda episodes: episodes.pop(), lambda episodes: episodes.__setitem__(1, copy.deepcopy(episodes[0]))):
+        for edit in (
+            lambda episodes: episodes.pop(),
+            lambda episodes: episodes.__setitem__(1, copy.deepcopy(episodes[0])),
+        ):
             with self.subTest(edit=edit):
                 original = (self.root / "checkpoint-120/access/episodes.jsonl").read_text()
                 self.edit_episodes("checkpoint-120", "access", edit)
@@ -229,18 +260,29 @@ class DevelopmentReportTests(unittest.TestCase):
         result = report.build_report(self.root)
         self.assertEqual(result["status"], "diagnostic")
         self.assertFalse(result["variants"]["checkpoint-90"]["eligible_for_selection"])
-        self.assertEqual(result["variants"]["checkpoint-90"]["domains"]["access"]["overall"]["assessment_coverage"], 0.75)
+        self.assertEqual(
+            result["variants"]["checkpoint-90"]["domains"]["access"]["overall"]["assessment_coverage"], 0.75
+        )
 
     def test_macro_bootstrap_keeps_related_slots_in_same_cluster(self):
         for domain, count in (("refunds", 2), ("access", 4)):
-            def edit(episodes):
+
+            def edit(episodes, domain=domain, count=count):
                 for index, episode in enumerate(episodes):
                     episode["scenario_id"] = f"{domain}-dev-{index // (count // 2)}-slot{index}"
                     episode["utility"] += float(index // (count // 2))
+
             self.edit_episodes("checkpoint-45", domain, edit)
             # Pair identities must agree while arm utilities may differ.
             for name in ("base", "checkpoint-90", "checkpoint-120"):
-                self.edit_episodes(name, domain, lambda episodes: [episode.update(scenario_id=f"{domain}-dev-{index // (count // 2)}-slot{index}") for index, episode in enumerate(episodes)])
+                self.edit_episodes(
+                    name,
+                    domain,
+                    lambda episodes, domain=domain, count=count: [
+                        episode.update(scenario_id=f"{domain}-dev-{index // (count // 2)}-slot{index}")
+                        for index, episode in enumerate(episodes)
+                    ],
+                )
         result = report.build_report(self.root)["macro_comparisons"]["base_vs_checkpoint-45"]
         self.assertEqual(result["domain_case_clusters"], {"refunds": 2, "access": 2})
         self.assertEqual(result["mean"], 0.5)

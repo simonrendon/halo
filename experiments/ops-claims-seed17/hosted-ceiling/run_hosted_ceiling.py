@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# ruff: noqa: PLC0415, T201
 """Run hosted ceiling baselines (Nebius gpt-oss-120b, Meta muse-spark-1.3) on the 300-case dev screen.
 
 Uses the exact frozen Ops Claims evaluator (`eval_ops_arena.py`) wrapped with `traced_eval.py`
@@ -126,8 +127,9 @@ def run_single(
     limit: int,
     extra_body_override: str | None,
 ) -> dict:
-    from scripts.environments.inference import eval_ops_arena as driver
     import traced_eval
+
+    from scripts.environments.inference import eval_ops_arena as driver
 
     dest.mkdir(parents=True, exist_ok=True)
     extra_body = arm["extra_body"] if extra_body_override is None else extra_body_override
@@ -234,7 +236,9 @@ def main() -> None:
         help="Domains to evaluate (default: refunds access)",
     )
     ap.add_argument("--concurrency", type=int, default=8, help="Concurrent episodes per domain (default: 8)")
-    ap.add_argument("--limit", type=int, default=0, help="Evaluate only N rows per domain for smoke testing (0 = full)")
+    ap.add_argument(
+        "--limit", type=int, default=0, help="Evaluate only N rows per domain for smoke testing (0 = full)"
+    )
     ap.add_argument("--out", type=Path, default=DEFAULT_OUT, help="Output directory")
     ap.add_argument("--force", action="store_true", help="Re-run even if summary.json already exists")
     ap.add_argument(

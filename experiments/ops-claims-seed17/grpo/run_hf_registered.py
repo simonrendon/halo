@@ -1,3 +1,4 @@
+# ruff: noqa: PLC0415, T201
 """Run the released seed-17 arm in the pinned Halo Jobs image."""
 
 import argparse
@@ -5,7 +6,7 @@ import json
 import os
 import shutil
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -25,16 +26,10 @@ def stage_model(api, bucket):
     prefix = f"{runtime.REVISION}/snapshot"
     expected = {f"{prefix}/{entry.rfilename}": entry.size for entry in info.siblings}
     with TemporaryDirectory(prefix="halo-base-") as directory:
-        local = Path(
-            snapshot_download(
-                runtime.MODEL, revision=runtime.REVISION, local_dir=directory
-            )
-        )
+        local = Path(snapshot_download(runtime.MODEL, revision=runtime.REVISION, local_dir=directory))
         upload = [(local / Path(key).relative_to(prefix), key) for key in expected]
         if {key: path.stat().st_size for path, key in upload} != expected:
-            raise ValueError(
-                "The downloaded model did not match the pinned Hub inventory"
-            )
+            raise ValueError("The downloaded model did not match the pinned Hub inventory")
         api.batch_bucket_files(bucket, add=upload)
     actual = {
         entry.path: entry.size
@@ -44,9 +39,7 @@ def stage_model(api, bucket):
     if actual != expected:
         raise RuntimeError("The staged model did not match the pinned Hub inventory")
     manifest = {"model": runtime.MODEL, "revision": runtime.REVISION, "files": expected}
-    api.batch_bucket_files(
-        bucket, add=[(json.dumps(manifest).encode(), f"{runtime.REVISION}/ready.json")]
-    )
+    api.batch_bucket_files(bucket, add=[(json.dumps(manifest).encode(), f"{runtime.REVISION}/ready.json")])
     print(f"Staged and verified {runtime.MODEL}@{runtime.REVISION}", flush=True)
 
 
@@ -55,9 +48,7 @@ def mount_pinned_model(root=Path("/base-model")):
     manifest = json.loads((root / runtime.REVISION / "ready.json").read_bytes())
     if (manifest["model"], manifest["revision"]) != (runtime.MODEL, runtime.REVISION):
         raise ValueError("The mounted checkpoint does not match the pinned model")
-    if not manifest["files"] or any(
-        (root / name).stat().st_size != size for name, size in manifest["files"].items()
-    ):
+    if not manifest["files"] or any((root / name).stat().st_size != size for name, size in manifest["files"].items()):
         raise ValueError("The mounted model inventory is incomplete")
     cache = runtime.HF / "hub" / f"models--{runtime.MODEL.replace('/', '--')}"
     snapshot = cache / "snapshots" / runtime.REVISION
@@ -116,12 +107,8 @@ def main():
         choices=("preflight", "prestage", "rollout-preflight", "train", "reload"),
     )
     parser.add_argument("--run-id", default="seed-17-registered-v1-outcome")
-    parser.add_argument(
-        "--bucket", help="Private Hugging Face bucket in namespace/name format"
-    )
-    parser.add_argument(
-        "--rollout-tp1", action="store_true", help="Use four single-GPU rollout servers"
-    )
+    parser.add_argument("--bucket", help="Private Hugging Face bucket in namespace/name format")
+    parser.add_argument("--rollout-tp1", action="store_true", help="Use four single-GPU rollout servers")
     parser.add_argument(
         "--rollout-bundle",
         action="store_true",
@@ -153,7 +140,7 @@ def run(args):
         return
     if args.phase == "prestage":
         if not args.bucket:
-            parser.error("prestage requires --bucket")
+            raise ValueError("prestage requires --bucket")
         stage_model(HfApi(), args.bucket)
         return
 
@@ -178,7 +165,7 @@ def run(args):
         return
 
     if not args.bucket:
-        parser.error("train requires the private checkpoint --bucket")
+        raise ValueError("train requires the private checkpoint --bucket")
     timeout = int(os.environ["HF_JOB_TIMEOUT"])
     if timeout > 210 * 60:
         raise ValueError("The registered training job has a 210-minute compute budget")
@@ -186,29 +173,21 @@ def run(args):
         raise ValueError("The registered run requires eight Hopper GPUs on one node")
 
     api = HfApi()
-    job = api.inspect_job(
-        job_id=os.environ["HF_JOB_ID"], namespace=os.environ["HF_JOB_OWNER"]
-    )
+    job = api.inspect_job(job_id=os.environ["HF_JOB_ID"], namespace=os.environ["HF_JOB_OWNER"])
     if job.started_at is None:
         raise RuntimeError("Hugging Face did not report the job start time")
-    start = time.monotonic() - max(
-        0, (datetime.now(timezone.utc) - job.started_at).total_seconds()
-    )
+    start = time.monotonic() - max(0, (datetime.now(UTC) - job.started_at).total_seconds())
     os.environ["HALO_CLAIMS_GATE_START"] = str(start)
     mount_pinned_model()
     if args.rollout_bundle:
         configure_rollout_bundle(runtime)
     remaining = timeout - int(time.monotonic() - start) - 120
     if remaining <= 180 * 60:
-        raise RuntimeError(
-            "Less than three hours remain after preparing the registered job"
-        )
+        raise RuntimeError("Less than three hours remain after preparing the registered job")
     config = json.loads((runtime.ROOT / "outcome.yaml").read_bytes())
     with (
         TemporaryDirectory(prefix="halo-registered-") as scratch,
-        CheckpointPublisher(
-            args.bucket, args.run_id, Path(scratch), config["save_total_limit"]
-        ) as publisher,
+        CheckpointPublisher(args.bucket, args.run_id, Path(scratch), config["save_total_limit"]) as publisher,
     ):
         summary = runtime.train(
             args.run_id,

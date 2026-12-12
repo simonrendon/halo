@@ -1,3 +1,4 @@
+# ruff: noqa: T201
 """Sync SFT inputs to simrendo/jobs-artifacts and launch 1-epoch Halo SFT on 1x H200."""
 
 import json
@@ -6,10 +7,7 @@ from pathlib import Path
 from huggingface_hub import HfApi, Volume, get_token
 
 HERE = Path(__file__).resolve().parent
-SFT_JSONL = (
-    HERE.parents[1]
-    / "runs/sft-refunds-train-20261204T012930Z/prepared/sft.jsonl"
-)
+SFT_JSONL = HERE.parents[1] / "runs/sft-refunds-train-20261204T012930Z/prepared/sft.jsonl"
 ARTIFACTS_BUCKET = "simrendo/jobs-artifacts"
 ARTIFACTS_PREFIX = "seed-17-sft-v1"
 

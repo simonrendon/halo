@@ -25,12 +25,18 @@ def verify_config_compatibility(base, checkpoint):
 
 def pin_inference_config(base, checkpoint):
     compatible = verify_config_compatibility(base, checkpoint)
-    sidecars = {path.name: hashlib.sha256(path.read_bytes()).hexdigest()
-                for path in checkpoint.iterdir() if path.is_file() and path.suffix == ".json"}
+    sidecars = {
+        path.name: hashlib.sha256(path.read_bytes()).hexdigest()
+        for path in checkpoint.iterdir()
+        if path.is_file() and path.suffix == ".json"
+    }
     shutil.copyfile(base / "config.json", checkpoint / "config.json")
-    return {"normalized_model_config_sha256": compatible, "export_sidecar_sha256": sidecars,
-            "served_config_sha256": hashlib.sha256((checkpoint / "config.json").read_bytes()).hexdigest(),
-            "config_source": "pinned base; tokenizer pinned via explicit flag; generation defaults are vLLM"}
+    return {
+        "normalized_model_config_sha256": compatible,
+        "export_sidecar_sha256": sidecars,
+        "served_config_sha256": hashlib.sha256((checkpoint / "config.json").read_bytes()).hexdigest(),
+        "config_source": "pinned base; tokenizer pinned via explicit flag; generation defaults are vLLM",
+    }
 
 
 def serving_flags(runtime, model, base):

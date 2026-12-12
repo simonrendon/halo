@@ -1,3 +1,4 @@
+# ruff: noqa: T201
 """Run 1-epoch Halo LoRA SFT on 1x H200 with local NVMe staging and HF bucket publish."""
 
 import hashlib
@@ -12,11 +13,10 @@ from pathlib import Path
 sys.path.insert(0, "/pilot")
 os.environ.setdefault("HALO_CLAIMS_HF_HOME", "/tmp/halo-hf-cache")
 
-from huggingface_hub import BucketFile, HfApi
-from ruamel.yaml import YAML
-
 import run_hf_registered as reg
 import seed17_runtime as runtime
+from huggingface_hub import BucketFile, HfApi
+from ruamel.yaml import YAML
 
 SFT_INPUTS = Path("/sft-inputs")
 RUN_ID = "seed-17-sft-v1"

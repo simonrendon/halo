@@ -1,3 +1,4 @@
+# ruff: noqa: T201
 """Upload sealed holdout inputs to private simrendo/jobs-artifacts and launch 1x H200 final holdout eval."""
 
 import json

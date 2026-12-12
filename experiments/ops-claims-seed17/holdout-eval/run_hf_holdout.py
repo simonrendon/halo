@@ -1,3 +1,4 @@
+# ruff: noqa: T201
 """Evaluate the 4 locked Halo finalists on sealed holdout-batch-02 (384 cases) and holdout-batch-01 (12 cases)."""
 
 import hashlib
@@ -83,9 +84,7 @@ def stage_checkpoint_local(src: Path, dst: Path) -> None:
     shutil.rmtree(dst, ignore_errors=True)
     dst.mkdir(parents=True, exist_ok=True)
     files = [
-        p
-        for p in sorted(src.iterdir())
-        if p.is_file() and not p.name.startswith("optimizer") and p.suffix != ".pt"
+        p for p in sorted(src.iterdir()) if p.is_file() and not p.name.startswith("optimizer") and p.suffix != ".pt"
     ]
     total_gb = sum(p.stat().st_size for p in files) / (1024**3)
     print(f"Staging {len(files)} files ({total_gb:.2f} GiB) from {src.name}", flush=True)
@@ -168,9 +167,7 @@ def main() -> None:
                 runtime.write_json(dest_root / "serving.json", serving)
 
                 env = {**runtime.runtime_env(rollout=True), "VLLM_SERVER_DEV_MODE": "0"}
-                with runtime.managed_process(
-                    runtime.rollout_command(flags), env, dest_root / "vllm.log"
-                ) as proc:
+                with runtime.managed_process(runtime.rollout_command(flags), env, dest_root / "vllm.log") as proc:
                     runtime.wait_for_servers([(8000, proc)], timeout=420)
                     print(f"vLLM ready for {vname}", flush=True)
                     for batch, domain in pending:
@@ -179,30 +176,54 @@ def main() -> None:
                         cmd = [
                             sys.executable,
                             str(HOLDOUT_INPUTS / "traced_eval.py"),
-                            "--environment", "ops_claims",
-                            "--domain", domain,
-                            "--data", str(HOLDOUT_INPUTS / batch["cases"]),
-                            "--authored-grading", str(HOLDOUT_INPUTS / batch["grading"]),
-                            "--authored-prior", batch["prior"],
-                            "--prompt", "guided",
-                            "--decision-mode", "belief_rule",
-                            "--model", runtime.MODEL,
-                            "--checkpoint-id", f"sha256:{fingerprint}",
-                            "--serving-config-id", serving_id,
-                            "--base-url", "http://127.0.0.1:8000/v1",
-                            "--temperature", "1.0",
-                            "--max-tokens", "4096",
-                            "--extra-body", '{"reasoning_effort":"low"}',
-                            "--max-turns", "20",
-                            "--concurrency", CONCURRENCY,
-                            "--samples", "1",
-                            "--customer-backend", "llm",
-                            "--customer-model", runtime.REQUESTER,
-                            "--customer-base-url", runtime.REQUESTER_URL,
-                            "--customer-temperature", "0.7",
-                            "--max-customer-turns", "8",
-                            "--failure-policy", "include",
-                            "--out", str(dest),
+                            "--environment",
+                            "ops_claims",
+                            "--domain",
+                            domain,
+                            "--data",
+                            str(HOLDOUT_INPUTS / batch["cases"]),
+                            "--authored-grading",
+                            str(HOLDOUT_INPUTS / batch["grading"]),
+                            "--authored-prior",
+                            batch["prior"],
+                            "--prompt",
+                            "guided",
+                            "--decision-mode",
+                            "belief_rule",
+                            "--model",
+                            runtime.MODEL,
+                            "--checkpoint-id",
+                            f"sha256:{fingerprint}",
+                            "--serving-config-id",
+                            serving_id,
+                            "--base-url",
+                            "http://127.0.0.1:8000/v1",
+                            "--temperature",
+                            "1.0",
+                            "--max-tokens",
+                            "4096",
+                            "--extra-body",
+                            '{"reasoning_effort":"low"}',
+                            "--max-turns",
+                            "20",
+                            "--concurrency",
+                            CONCURRENCY,
+                            "--samples",
+                            "1",
+                            "--customer-backend",
+                            "llm",
+                            "--customer-model",
+                            runtime.REQUESTER,
+                            "--customer-base-url",
+                            runtime.REQUESTER_URL,
+                            "--customer-temperature",
+                            "0.7",
+                            "--max-customer-turns",
+                            "8",
+                            "--failure-policy",
+                            "include",
+                            "--out",
+                            str(dest),
                         ]
                         print(f"EVALUATING {vname} {bname}/{domain}", flush=True)
                         subprocess.run(cmd, cwd=runtime.REPO, env=runtime.runtime_env(), check=True, timeout=1800)

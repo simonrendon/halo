@@ -60,7 +60,7 @@ _CITIES = [
     ("Seattle", "WA", "981"),
     ("Phoenix", "AZ", "850"),
 ]
-_STREETS = "Oak Maple Cedar Pine Elm Birch Willow Lake Hill River Park Sunset".split()
+_STREETS = ["Oak", "Maple", "Cedar", "Pine", "Elm", "Birch", "Willow", "Lake", "Hill", "River", "Park", "Sunset"]
 _ITEMS_SMALL = [
     ("trail running socks (3-pack)", 24.0),
     ("insulated water bottle", 32.0),

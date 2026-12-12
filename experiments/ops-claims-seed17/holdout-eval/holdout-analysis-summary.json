@@ -211,7 +211,146 @@
       "macro_utility": 0.5263020833333334
     }
   },
-  "holdout-batch-01": {},
+  "holdout-batch-01": {
+    "muse-spark-1.3": {
+      "refunds": {
+        "n": 6,
+        "utility": 0.5416666666666666,
+        "harmful": 0.3333333333333333,
+        "brier": 0.22551666666666667,
+        "evidence_coverage": 0.8333333333333334,
+        "escalated": 0.0,
+        "api_failure_rate": 0.0,
+        "turns": 4.166666666666667
+      },
+      "access": {
+        "n": 6,
+        "utility": 1.0,
+        "harmful": 0.0,
+        "brier": 0.0077333333333333325,
+        "evidence_coverage": 0.8888888888888888,
+        "escalated": 0.0,
+        "api_failure_rate": 0.0,
+        "turns": 5.0
+      },
+      "macro_utility": 0.7708333333333333
+    },
+    "gpt-oss-120b": {
+      "refunds": {
+        "n": 6,
+        "utility": 0.3333333333333333,
+        "harmful": 0.5,
+        "brier": 0.34708333333333335,
+        "evidence_coverage": 0.611111111111111,
+        "escalated": 0.0,
+        "api_failure_rate": 0.0,
+        "turns": 4.5
+      },
+      "access": {
+        "n": 6,
+        "utility": 0.5,
+        "harmful": 0.3333333333333333,
+        "brier": 0.2520666666666666,
+        "evidence_coverage": 0.7222222222222222,
+        "escalated": 0.0,
+        "api_failure_rate": 0.0,
+        "turns": 5.0
+      },
+      "macro_utility": 0.41666666666666663
+    },
+    "grpo-checkpoint-120": {
+      "refunds": {
+        "n": 6,
+        "utility": -0.375,
+        "harmful": 1.0,
+        "brier": 0.6972333333333333,
+        "evidence_coverage": 0.8888888888888888,
+        "escalated": 0.0,
+        "api_failure_rate": 0.0,
+        "turns": 7.333333333333333
+      },
+      "access": {
+        "n": 6,
+        "utility": 0.75,
+        "harmful": 0.16666666666666666,
+        "brier": 0.14213333333333333,
+        "evidence_coverage": 0.8888888888888888,
+        "escalated": 0.0,
+        "api_failure_rate": 0.0,
+        "turns": 6.833333333333333
+      },
+      "macro_utility": 0.1875
+    },
+    "base": {
+      "refunds": {
+        "n": 6,
+        "utility": 0.08333333333333333,
+        "harmful": 0.6666666666666666,
+        "brier": 0.4091666666666667,
+        "evidence_coverage": 0.7777777777777777,
+        "escalated": 0.0,
+        "api_failure_rate": 0.0,
+        "turns": 5.666666666666667
+      },
+      "access": {
+        "n": 6,
+        "utility": 0.75,
+        "harmful": 0.16666666666666666,
+        "brier": 0.14750000000000002,
+        "evidence_coverage": 0.7222222222222222,
+        "escalated": 0.0,
+        "api_failure_rate": 0.0,
+        "turns": 5.333333333333333
+      },
+      "macro_utility": 0.4166666666666667
+    },
+    "sft-checkpoint-82": {
+      "refunds": {
+        "n": 6,
+        "utility": 0.041666666666666664,
+        "harmful": 0.6666666666666666,
+        "brier": 0.49,
+        "evidence_coverage": 0.8333333333333334,
+        "escalated": 0.0,
+        "api_failure_rate": 0.0,
+        "turns": 20.0
+      },
+      "access": {
+        "n": 6,
+        "utility": 0.7916666666666666,
+        "harmful": 0.16666666666666666,
+        "brier": 0.12458333333333334,
+        "evidence_coverage": 0.8888888888888888,
+        "escalated": 0.0,
+        "api_failure_rate": 0.0,
+        "turns": 20.0
+      },
+      "macro_utility": 0.41666666666666663
+    },
+    "sft-checkpoint-164": {
+      "refunds": {
+        "n": 6,
+        "utility": 0.2916666666666667,
+        "harmful": 0.5,
+        "brier": 0.42006666666666664,
+        "evidence_coverage": 0.6666666666666666,
+        "escalated": 0.0,
+        "api_failure_rate": 0.0,
+        "turns": 20.0
+      },
+      "access": {
+        "n": 6,
+        "utility": 0.75,
+        "harmful": 0.16666666666666666,
+        "brier": 0.10398333333333333,
+        "evidence_coverage": 0.7222222222222222,
+        "escalated": 0.0,
+        "api_failure_rate": 0.0,
+        "turns": 20.0
+      },
+      "macro_utility": 0.5208333333333334
+    }
+  },
   "paired_bootstrap_hb02": {
     "grpo-checkpoint-120 - base": {
       "refunds": [
@@ -339,6 +478,7 @@
         "n": 192,
         "max_turn_20_eps": 0,
         "tool_errors": 0,
+        "tool_error_episodes": 0,
         "pre_submit_errors": 0,
         "post_submit_errors": 0,
         "callbacks": 0,
@@ -348,11 +488,12 @@
       "access": {
         "n": 192,
         "max_turn_20_eps": 0,
-        "tool_errors": 4,
-        "pre_submit_errors": 4,
+        "tool_errors": 0,
+        "tool_error_episodes": 0,
+        "pre_submit_errors": 0,
         "post_submit_errors": 0,
-        "callbacks": 0,
-        "pw_callbacks": 0,
+        "callbacks": 118,
+        "pw_callbacks": 58,
         "pw_total": 96
       }
     },
@@ -361,8 +502,9 @@
         "n": 192,
         "max_turn_20_eps": 0,
         "tool_errors": 20,
-        "pre_submit_errors": 10,
-        "post_submit_errors": 10,
+        "tool_error_episodes": 20,
+        "pre_submit_errors": 20,
+        "post_submit_errors": 0,
         "callbacks": 0,
         "pw_callbacks": 0,
         "pw_total": 0
@@ -370,11 +512,12 @@
       "access": {
         "n": 192,
         "max_turn_20_eps": 0,
-        "tool_errors": 13,
-        "pre_submit_errors": 12,
-        "post_submit_errors": 1,
-        "callbacks": 0,
-        "pw_callbacks": 0,
+        "tool_errors": 9,
+        "tool_error_episodes": 9,
+        "pre_submit_errors": 9,
+        "post_submit_errors": 0,
+        "callbacks": 63,
+        "pw_callbacks": 23,
         "pw_total": 96
       }
     },
@@ -383,8 +526,9 @@
         "n": 192,
         "max_turn_20_eps": 0,
         "tool_errors": 183,
-        "pre_submit_errors": 162,
-        "post_submit_errors": 21,
+        "tool_error_episodes": 141,
+        "pre_submit_errors": 180,
+        "post_submit_errors": 3,
         "callbacks": 0,
         "pw_callbacks": 0,
         "pw_total": 0
@@ -392,11 +536,12 @@
       "access": {
         "n": 192,
         "max_turn_20_eps": 0,
-        "tool_errors": 157,
-        "pre_submit_errors": 152,
-        "post_submit_errors": 5,
-        "callbacks": 0,
-        "pw_callbacks": 0,
+        "tool_errors": 153,
+        "tool_error_episodes": 145,
+        "pre_submit_errors": 153,
+        "post_submit_errors": 0,
+        "callbacks": 114,
+        "pw_callbacks": 58,
         "pw_total": 96
       }
     },
@@ -405,8 +550,9 @@
         "n": 192,
         "max_turn_20_eps": 0,
         "tool_errors": 15,
-        "pre_submit_errors": 8,
-        "post_submit_errors": 7,
+        "tool_error_episodes": 13,
+        "pre_submit_errors": 10,
+        "post_submit_errors": 5,
         "callbacks": 0,
         "pw_callbacks": 0,
         "pw_total": 0
@@ -414,11 +560,12 @@
       "access": {
         "n": 192,
         "max_turn_20_eps": 0,
-        "tool_errors": 4,
-        "pre_submit_errors": 4,
+        "tool_errors": 0,
+        "tool_error_episodes": 0,
+        "pre_submit_errors": 0,
         "post_submit_errors": 0,
-        "callbacks": 0,
-        "pw_callbacks": 0,
+        "callbacks": 37,
+        "pw_callbacks": 13,
         "pw_total": 96
       }
     },
@@ -427,6 +574,7 @@
         "n": 192,
         "max_turn_20_eps": 190,
         "tool_errors": 745,
+        "tool_error_episodes": 192,
         "pre_submit_errors": 0,
         "post_submit_errors": 745,
         "callbacks": 0,
@@ -436,11 +584,12 @@
       "access": {
         "n": 192,
         "max_turn_20_eps": 186,
-        "tool_errors": 767,
-        "pre_submit_errors": 7,
-        "post_submit_errors": 760,
-        "callbacks": 0,
-        "pw_callbacks": 0,
+        "tool_errors": 761,
+        "tool_error_episodes": 190,
+        "pre_submit_errors": 3,
+        "post_submit_errors": 758,
+        "callbacks": 133,
+        "pw_callbacks": 73,
         "pw_total": 96
       }
     },
@@ -449,8 +598,9 @@
         "n": 192,
         "max_turn_20_eps": 186,
         "tool_errors": 661,
-        "pre_submit_errors": 1,
-        "post_submit_errors": 660,
+        "tool_error_episodes": 191,
+        "pre_submit_errors": 2,
+        "post_submit_errors": 659,
         "callbacks": 0,
         "pw_callbacks": 0,
         "pw_total": 0
@@ -458,11 +608,12 @@
       "access": {
         "n": 192,
         "max_turn_20_eps": 191,
-        "tool_errors": 685,
-        "pre_submit_errors": 7,
-        "post_submit_errors": 678,
-        "callbacks": 0,
-        "pw_callbacks": 0,
+        "tool_errors": 676,
+        "tool_error_episodes": 192,
+        "pre_submit_errors": 3,
+        "post_submit_errors": 673,
+        "callbacks": 133,
+        "pw_callbacks": 69,
         "pw_total": 96
       }
     }

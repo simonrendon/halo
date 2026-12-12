@@ -1,3 +1,4 @@
+# ruff: noqa: T201
 """Stage the pinned public vLLM image files without a paid Docker Space."""
 
 import argparse
@@ -71,21 +72,15 @@ def prepare(bucket):
         }
         api.batch_bucket_files(bucket, add=[(archive, key)])
         if not any(
-            isinstance(entry, BucketFile)
-            and entry.path == key
-            and entry.size == metadata["size"]
+            isinstance(entry, BucketFile) and entry.path == key and entry.size == metadata["size"]
             for entry in api.list_bucket_tree(bucket, prefix=PREFIX)
         ):
             raise RuntimeError("The rollout archive failed the bucket inventory check")
-        api.batch_bucket_files(
-            bucket, add=[(json.dumps(metadata).encode(), f"{PREFIX}/ready.json")]
-        )
+        api.batch_bucket_files(bucket, add=[(json.dumps(metadata).encode(), f"{PREFIX}/ready.json")])
     print(f"Verified rollout bundle for sha256:{ROLLOUT_DIGEST}", flush=True)
 
 
-def configure(
-    runtime, mount=Path("/base-model"), workspace=Path("/tmp/halo-rollout-runtime")
-):
+def configure(runtime, mount=Path("/base-model"), workspace=Path("/tmp/halo-rollout-runtime")):
     source = mount / PREFIX
     metadata = json.loads((source / "ready.json").read_bytes())
     if metadata["image_digest"] != ROLLOUT_DIGEST:
@@ -94,10 +89,7 @@ def configure(
     workspace.mkdir(mode=0o700)
     archive = workspace / "runtime.tar.gz"
     shutil.copyfile(source / archive.name, archive)
-    if (
-        archive.stat().st_size != metadata["size"]
-        or digest(archive) != metadata["sha256"]
-    ):
+    if archive.stat().st_size != metadata["size"] or digest(archive) != metadata["sha256"]:
         raise ValueError("The copied vLLM runtime failed its checksum")
     unpacked = workspace / "unpacked"
     with tarfile.open(archive, "r:gz") as tar:
