@@ -125,7 +125,7 @@ finetune:
     - "OpenRouter: anthropic/claude-haiku-5.5"
   eval_command: "python scripts/environments/inference/eval_ops_arena.py --environment ops_claims --domain access --prompt guided --decision-mode belief_rule --customer-backend silent --data examples/grpo/environmental/ops-arena/frozen/access-final.jsonl --base-url http://127.0.0.1:8000/v1 --model unsloth/gpt-oss-20b-BF16 --checkpoint-id unsloth/gpt-oss-20b-BF16@5a6fe4c0c1a86147cb9dc1bb99486e61d12a3c9e --serving-config-id halo-vllm-0.32.0-tp1 --temperature 1.0 --max-tokens 4096 --max-turns 20 --extra-body '{\"reasoning_effort\":\"low\"}' --out /tmp/ops-claims-eval"
   eval_data: "https://huggingface.co/datasets/simrendo/ops-claims-holdout-eval"
-  post: ""              # Pending X post URL linking to public writeup before final_review: true
+  post: "https://x.com/simonculus/status/2132129065758761332"
 
 # ------------------------------------------------------------------------------------------------------------
 # 6. Best-use tracks                                                               (anything in partner_tracks)
