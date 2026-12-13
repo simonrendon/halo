@@ -1,11 +1,23 @@
-# Ops Claims Competition Report
+# Async Environmental GRPO on GPT-OSS-20B Beats SFT, Exact-Text Bayes, and 6× Larger 120B Zero-Shot
 
 Team lead: @simonrendon · Track: `ft-gpt-oss` · Base model: `unsloth/gpt-oss-20b-BF16` (`5a6fe4c0c1a86147cb9dc1bb99486e61d12a3c9e`)
 
-Post-training `unsloth/gpt-oss-20b-BF16` (`5a6fe4c0c1a86147cb9dc1bb99486e61d12a3c9e`) with Halo asynchronous
-environmental GRPO on standard-wording retail `refunds` cases, evaluated out-of-distribution on human-authored
-refunds, zero-shot IT helpdesk `access` security requests, deterministic Bayesian baselines, 1-epoch Halo LoRA SFT,
-and larger hosted ceilings (`openai/gpt-oss-120b` and Meta `muse-spark-1.3`).
+**Headline finding:** Trained with Halo asynchronous environmental GRPO **exclusively on standard-wording retail
+`refunds`**, 20B `grpo-checkpoint-120` beats 1-epoch Halo LoRA SFT by **+.137 to +.183** macro utility, beats Base
+`gpt-oss-20b` by **+.085** on Haiku (**+.131** under an independent Baseten `zai-org/GLM-5.2` requester), and beats
+6× larger `openai/gpt-oss-120b` zero-shot on enterprise IT security `access` attacks (**.760** vs. **.664**,
+`+.096 [+.005, +.188]`) by spontaneously discovering out-of-band `get_callback_result` verification (**13.5% → 60.4%**,
+matching frontier `muse-spark-1.3`).
+
+| Model / Baseline on Sealed `holdout-batch-02` (`n=384`) | Refunds Util | Access Util (0-shot) | **Macro Util (Haiku)** | **Macro Util (`GLM-5.2`)** | PW-Reset `get_callback_result` |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Exact-text `records_bayes` (deterministic) | `.400` | `.400` | `.400` | `.400` | — |
+| Halo `sft-checkpoint-164` (1.0 ep, 20B) | `.430` | `.623` | `.526` | — | `71.9%` (`69/96`) |
+| Halo `sft-checkpoint-82` (0.5 ep, 20B) | `.499` | `.646` | `.572` | — | `76.0%` (`73/96`) |
+| Halo `base` (`gpt-oss-20b`) | `.568` | `.681` | `.624` | `.620` | `13.5%` (`13/96`) |
+| **Halo `grpo-checkpoint-120` (20B, refunds-only)** | **`.659`** | **`.760`** | **`.709` (`+.085`)** | **`.751` (`+.131`)** | **`60.4%` (`58/96`)** |
+| Hosted `openai/gpt-oss-120b` (6× larger) | `.805` | `.664` | `.735` | — | `24.0%` (`23/96`) |
+| Hosted `muse-spark-1.3` (frontier ceiling) | `.875` | `.858` | `.867` | — | `60.4%` (`58/96`) |
 
 Environment reference: [Ops Claims](../../agent-docs/training-methods/async-grpo/environments/tasks/ops-claims.md);
 runbook: [Ops Arena cookbook](halo-ops-arena-cookbook.md#ops-claims); preregistered design:
@@ -14,19 +26,19 @@ runbook: [Ops Arena cookbook](halo-ops-arena-cookbook.md#ops-claims); preregiste
 ## Executive summary
 
 Support and trust-and-safety agents must investigate records, converse with persuasive or adversarial requesters, weigh
-conflicting evidence, and commit to a cost-sensitive decision (`approve`, `deny`, or `escalate`). Deterministic rules
-and exact-text lookup tables excel when record strings follow canonical templates, but collapse as soon as evidence is
-paraphrased or arrives in unseen prose from a new operational domain.
+conflicting evidence, and commit to a cost-sensitive decision (`approve`, `deny`, or `escalate`). Using Halo's
+multi-turn asynchronous environmental GRPO stack on 8× H200 GPUs (4 FSDP2/LoRA trainer GPUs pushing weights over native
+NCCL to vLLM 0.32.0 rollout servers backed by a bounded shared Ray actor pool), we compare outcome-only RL against
+filtered base-model SFT, deterministic and LLM-hybrid Bayesian rules, and hosted frontier models under a shared decision
+rule (`prompt: guided`, `decision_mode: belief_rule`, `require_assessment: true`):
 
-Using Halo's multi-turn asynchronous environmental GRPO stack on 8× H200 GPUs (4 FSDP2/LoRA trainer GPUs pushing weights
-over native NCCL to vLLM 0.32.0 rollout servers backed by a bounded shared Ray actor pool), we compare outcome-only RL
-against filtered base-model SFT, deterministic and LLM-hybrid Bayesian rules, and hosted frontier models under a shared
-decision rule (`prompt: guided`, `decision_mode: belief_rule`, `require_assessment: true`):
-
-1. **Deterministic rules break outside canonical templates.** Training-fitted exact-text Naive Bayes (`records_bayes`)
-   achieves **.852** utility (vs. **.858** exact-posterior oracle) on 482 standard-wording `refunds` test cases, drops
-   to **.524** on 100 paraphrased development cases (**.513** on 500 paraphrased final cases), and degenerates to
-   constant escalation (**.400** utility, 100% escalation) on zero-shot `access` and unseen human-authored prose.
+1. **Zero-shot domain transfer (`refunds` → `access`) beats `gpt-oss-120b` (6× larger) via spontaneous tool-use
+   discovery.** Trained *exclusively* on retail `refunds`, `grpo-checkpoint-120` achieves **.760** utility (AUROC
+   **.872**) on sealed `holdout-batch-02` `access` cases, outperforming hosted `openai/gpt-oss-120b` (**.664**, AUROC
+   **.828**) by **+.096** (95% CI **[+.005, +.188]**). Trace auditing reveals the mechanism: GRPO spontaneously learned
+   to verify out-of-band callbacks (`get_callback_result`) zero-shot on unseen `access` password-reset cases—jumping
+   from **13.5%** (`13/96`) in Base and **24.0%** (`23/96`) in `gpt-oss-120b` to **60.4%** (`58/96`), matching frontier
+   `muse-spark-1.3` (**60.4%**, `58/96`).
 2. **SFT peaks in-generator and collapses out-of-distribution; GRPO generalizes.** On synthetic paraphrased `refunds`
    development cases (`n=100`), 0.5-epoch Halo SFT (`sft-checkpoint-82`) reaches **.739** utility (vs. Base **.631**
    and GRPO **.701**). On the sealed 384-case human-authored holdout (`holdout-batch-02`), SFT falls **below Base**
@@ -37,13 +49,10 @@ decision rule (`prompt: guided`, `decision_mode: belief_rule`, `require_assessme
    simulator (`zai-org/GLM-5.2` via Baseten Model API, `n=192` across both domains of `holdout-batch-02`),
    `grpo-checkpoint-120` improves macro utility from **.620** to **.751** (**+.131**, 95% CI **[+.047, +.214]**) and
    `refunds` utility from **.516** to **.721** (**+.205**, **[+.080, +.335]**).
-4. **Zero-shot domain transfer (`refunds` → `access`) beats `gpt-oss-120b` (6× larger) via spontaneous tool-use
-   discovery.** Trained *exclusively* on retail `refunds`, `grpo-checkpoint-120` achieves **.760** utility (AUROC
-   **.872**) on sealed `holdout-batch-02` `access` cases, outperforming hosted `openai/gpt-oss-120b` (**.664**, AUROC
-   **.828**) by **+.096** (95% CI **[+.005, +.188]**). Trace auditing reveals the mechanism: GRPO spontaneously learned
-   to verify out-of-band callbacks (`get_callback_result`) zero-shot on unseen `access` password-reset cases—jumping
-   from **13.5%** (`13/96`) in Base and **24.0%** (`23/96`) in `gpt-oss-120b` to **60.4%** (`58/96`), matching frontier
-   `muse-spark-1.3` (**60.4%**, `58/96`).
+4. **Deterministic rules break outside canonical templates.** Training-fitted exact-text Naive Bayes (`records_bayes`)
+   achieves **.852** utility (vs. **.858** exact-posterior oracle) on 482 standard-wording `refunds` test cases, drops
+   to **.524** on 100 paraphrased development cases (**.513** on 500 paraphrased final cases), and degenerates to
+   constant escalation (**.400** utility, 100% escalation) on zero-shot `access` and unseen human-authored prose.
 
 ## 1. Environment, verification, and experimental design
 
