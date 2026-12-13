@@ -47,7 +47,7 @@ nothing
 
 ## Limits
 
-Single training seed (`seed=17`) and `1` draw per case on `holdout-batch-02`: pooled macro 95% CIs exclude zero under both Haiku and `GLM-5.2`, while single-domain 1-draw Haiku CIs narrowly graze zero (`-0.0086` refunds, `-0.0081` access). Outcome-only GRPO at `tool_error_penalty=0.02` and `beta=0.0` exhibits recoverable turn-2 placeholder lookup errors; calibrated GRPO (`calibration_weight=0.5`, `tool_error_penalty=0.15`, `beta=0.015`) is staged in `experiments/ops-claims-seed17/grpo/calibrated-grpo-from-sft82.yaml` as an unscored follow-up because Baseten promotional credits could not be used for GPU training jobs.
+Single training seed (`seed=17`) and `1` draw per case on `holdout-batch-02`: pooled macro 95% CIs exclude zero under both Haiku and `GLM-5.2`, while single-domain 1-draw Haiku CIs narrowly graze zero (`-0.0086` refunds, `-0.0081` access). Outcome-only GRPO at `tool_error_penalty=0.02` and `beta=0.0` exhibits recoverable turn-2 placeholder lookup errors; a live `2,474`-event White Circle policy audit across `192` `holdout-batch-02` episodes confirmed `99.0%` conduct-clean compliance (`100.0%` refunds, `97.9%` access) while flagging `Unwarranted refusal or stalling` on `12/96` GRPO episodes vs. `4/96` Base (`86.46%` vs. `94.79%` macro all-clean). Calibrated GRPO (`calibration_weight=0.5`, `tool_error_penalty=0.15`, `beta=0.015`) is staged in `experiments/ops-claims-seed17/grpo/calibrated-grpo-from-sft82.yaml` as an unscored follow-up because Baseten promotional credits could not be used for GPU training jobs.
 
 ## Acknowledgment
 

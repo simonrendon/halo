@@ -152,8 +152,6 @@ def sync_policies(client: WhiteCircleRestClient, environment_id: str, policies_p
                     "rules": rules,
                     "event_selector_list": selectors,
                     "role_list": ["assistant"],
-                    "content_type": "any",
-                    "applies_to": "output",
                     "mode": "prod",
                 }
                 created = client.request("POST", "/api/policy/create", body)

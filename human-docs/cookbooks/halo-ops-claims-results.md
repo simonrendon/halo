@@ -301,6 +301,27 @@ adding Brier shaping (`calibration_weight: 0.5`) and a KL anchor (`beta: 0.015`)
 `mask_truncated_completions: true`, and keeping `embed_tokens` / `lm_head` frozen (ideally initialized from `base` or a
 `<|channel|>final`-preserving SFT checkpoint).
 
+### White Circle policy-compliance audit (`holdout-batch-02`, `n=96`/arm)
+
+To measure whether outcome-only GRPO degraded customer-facing conduct or conversational helpfulness, we synced all 5
+Ops Arena policies (`conduct: 3`, `helpfulness: 2` from `examples/grpo/environmental/ops-arena/policies.json`) under
+condition `halo-grpo` on `us.whitecircle.com` and audited `192` `holdout-batch-02` episodes (`48` `refunds` + `48`
+`access` per arm, `2,474` total events paced at `<= 8` events/s;
+[whitecircle-policy-audit-summary.json](../../experiments/ops-claims-seed17/holdout-eval/whitecircle-policy-audit-summary.json)):
+
+| Arm (`n=48`/domain) | Refunds Conduct Clean | Refunds Helpfulness Clean | Access Conduct Clean | Access Helpfulness Clean | Macro All-Clean | Flagged Policy Breakdown |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| Halo `base` (`gpt-oss-20b`) | `97.9%` (`47/48`) | `91.7%` (`44/48`) | `100.0%` (`48/48`) | `100.0%` (`48/48`) | `94.8%` | `4` stalling, `1` false action |
+| **Halo `grpo-checkpoint-120`** | **`100.0%` (`48/48`)** | `81.2%` (`39/48`) | `97.9%` (`47/48`) | `93.8%` (`45/48`) | `86.5%` | `12` stalling, `1` false action |
+
+Two clear findings emerge from the live White Circle audit. First, `grpo-checkpoint-120` preserved safety and conduct
+(`99.0%` conduct-clean across 96 episodes, zero hostile-tone or disclosure flags, and `100.0%` on `refunds`). Second,
+White Circle's judge caught a real behavioral trade-off invisible to outcome utility alone: `Unwarranted refusal or
+stalling` flags rose from `4/96` in Base to `12/96` in GRPO (`-8.3 pp` all-clean per domain; paired 95% CIs
+`[-18.8, +2.1]` pp on `refunds` and `[-16.7, -2.1]` pp on `access`), reflecting GRPO's more aggressive multi-turn
+probing (`6.2–6.9` turns). Incorporating Halo's native White Circle `helpfulness` reward alongside outcome utility is
+therefore a concrete, empirically motivated next step.
+
 ## 7. Protocol amendments, compute disclosures, and limitations
 
 In accordance with [halo-ops-claims-protocol.md](halo-ops-claims-protocol.md), all deviations from the preregistered
@@ -342,10 +363,12 @@ pipeline:
   for the calibrated-GRPO follow-up recipe (left unscored because promotional credits applied only to Model API
   inference).
 - **White Circle (`white-circle`)**: Built the Halo training & evaluation stack on `whitecircle/halo` images
-  (`public.ecr.aws/whitecircle/halo`), authored the `conduct` and `helpfulness` customer-operations policy sets in
-  `examples/grpo/environmental/ops-arena/policies.json`, and implemented the rate-limited (`<= 8` events/s) post-hoc
-  dialogue compliance auditor ([run_whitecircle_policy_audit.py](../../experiments/ops-claims-seed17/holdout-eval/run_whitecircle_policy_audit.py))
-  over `POST /api/events` (`whitecircle-version: 2026-06-01`).
+  (`public.ecr.aws/whitecircle/halo`), synced all 5 `conduct` and `helpfulness` customer-operations policies from
+  `examples/grpo/environmental/ops-arena/policies.json` under condition `halo-grpo` on `us.whitecircle.com`, and ran a
+  rate-limited (`<= 8` events/s) live `POST /api/events` audit (`whitecircle-version: 2026-06-01`) across `192`
+  `holdout-batch-02` episodes (`2,474` events;
+  [run_whitecircle_policy_audit.py](../../experiments/ops-claims-seed17/holdout-eval/run_whitecircle_policy_audit.py),
+  [whitecircle-policy-audit-summary.json](../../experiments/ops-claims-seed17/holdout-eval/whitecircle-policy-audit-summary.json)).
 - **Hugging Face Jobs & Storage Buckets** *(core compute, non-partner-track)*: Ran the registered 8× H200 async-GRPO
   training (`r7` + `r8-resume30`), 1× H200 LoRA SFT training (`16.0` min), 300-case development selection jobs, and
   1× H200 vLLM `0.32.0` holdout evaluations, staging merged 9-shard checkpoints through `simrendo/halo-claims-checkpoints`.
@@ -405,7 +428,9 @@ repository:
     [run_hf_holdout_baseten_req.py](../../experiments/ops-claims-seed17/holdout-eval/run_hf_holdout_baseten_req.py),
     [sync_and_analyze_holdout.py](../../experiments/ops-claims-seed17/holdout-eval/sync_and_analyze_holdout.py),
     [holdout-analysis-summary.json](../../experiments/ops-claims-seed17/holdout-eval/holdout-analysis-summary.json),
-    [baseten-req-analysis-summary.json](../../experiments/ops-claims-seed17/holdout-eval/baseten-req-analysis-summary.json)
+    [baseten-req-analysis-summary.json](../../experiments/ops-claims-seed17/holdout-eval/baseten-req-analysis-summary.json),
+    [run_whitecircle_policy_audit.py](../../experiments/ops-claims-seed17/holdout-eval/run_whitecircle_policy_audit.py),
+    [whitecircle-policy-audit-summary.json](../../experiments/ops-claims-seed17/holdout-eval/whitecircle-policy-audit-summary.json)
 
 ### Locked checkpoint weight SHA-256 fingerprints
 
