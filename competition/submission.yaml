@@ -116,15 +116,15 @@ optimization:
 # 5. Post-training tracks                                                                         (ft-* only)
 # ------------------------------------------------------------------------------------------------------------
 finetune:
-  checkpoint: ""        # Pending public HF upload of grpo-checkpoint-120 (sha256:28363d6a...) before final_review: true
+  checkpoint: "https://huggingface.co/simrendo/gpt-oss-20b-ops-claims-grpo-step120"
   recipe: "experiments/ops-claims-seed17/grpo/outcome.yaml"
   command: "CUDA_VISIBLE_DEVICES=0,1,2,3 torchrun --standalone --nproc_per_node=4 experiments/ops-claims-seed17/grpo/account_grpo_tokens.py experiments/ops-claims-seed17/grpo/outcome.yaml"
-  dataset: ""           # Pending public HF upload of 4,000-row v3 refunds train split before final_review: true
+  dataset: "https://huggingface.co/datasets/simrendo/ops-claims-v3-refunds-train"
   dataset_code: "scripts/environments/preparation/prepare_ops_claims_dataset.py"
   generated_with:
     - "OpenRouter: anthropic/claude-haiku-5.5"
   eval_command: "python scripts/environments/inference/eval_ops_arena.py --environment ops_claims --domain access --prompt guided --decision-mode belief_rule --customer-backend silent --data examples/grpo/environmental/ops-arena/frozen/access-final.jsonl --base-url http://127.0.0.1:8000/v1 --model unsloth/gpt-oss-20b-BF16 --checkpoint-id unsloth/gpt-oss-20b-BF16@5a6fe4c0c1a86147cb9dc1bb99486e61d12a3c9e --serving-config-id halo-vllm-0.32.0-tp1 --temperature 1.0 --max-tokens 4096 --max-turns 20 --extra-body '{\"reasoning_effort\":\"low\"}' --out /tmp/ops-claims-eval"
-  eval_data: ""         # Pending public HF upload of sealed holdout-batch-02 / frozen eval sets before final_review: true
+  eval_data: "https://huggingface.co/datasets/simrendo/ops-claims-holdout-eval"
   post: ""              # Pending X post URL linking to public writeup before final_review: true
 
 # ------------------------------------------------------------------------------------------------------------
@@ -134,7 +134,7 @@ finetune:
 # much, and why. A platform you don't disclose there can't count toward its partner's track.
 partner:
   used: "Modal (8x H100 pilots, 7-arm & 3-draw vLLM dev screens, 4-shard 39,100-test native CPU pytest verification), OpenRouter (anthropic/claude-haiku-5.5 interactive customer simulator during 8x H200 GRPO rollouts, 4,000 SFT demonstrations, and 396-case holdout eval), Nebius Token Factory (openai/gpt-oss-120b 300-case dev and 396-case holdout ceiling benchmarks), Baseten (zai-org/GLM-5.2 Model API second-requester robustness evaluation on 192 holdout-batch-02 cases + Truss 8x H200 calibrated-GRPO job config), White Circle (Halo container stack + live us.whitecircle.com policy sync of 5 Ops Arena conduct/helpfulness policies and 2,474-event POST /api/events compliance audit across 192 holdout-batch-02 episodes)"
-  url: ""
+  url: "https://huggingface.co/spaces/simrendo/halo-ops-claims-writeup"
   video: ""
 
 # ------------------------------------------------------------------------------------------------------------
@@ -163,7 +163,7 @@ final_review: false
 #      for example trajectories.tar.gz.
 trajectories: []
 builds_on: []       # anyone else's published work you reused. You only get credit for what you add on top.
-writeup: ""         # address of your writeup on your HuggingFace Space or on Lovable, open to anyone
+writeup: "https://huggingface.co/spaces/simrendo/halo-ops-claims-writeup"
                     # without signing in. Required with final_review: true. Keep it online until results
                     # are out. Cover: what you did and why, method, results, how to
                     # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
