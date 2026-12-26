@@ -473,13 +473,14 @@ or from already-masked `labels`, and optionally restoring each span's closing to
 
 The padded collator and the self-distillation and VLM label builder (`build_training_labels`) share one batch masker
 built on top of it, `mask_batch_to_completion_spans`, which also takes an optional `attention_mask` to restrict the span
-search to a row's real tokens. The offline label bake (`prepare_dataset.py`, `_completion_only_labels`) calls
-`resolve_spans_or_warn` and `build_span_labels` directly on `list[int]` instead of wrapping each row in a tensor,
-applying the same `extra_ignore_token_ids` mask after the refill.
+search to a row's real tokens.
 
 It also takes `extra_ignore_token_ids` (media tokens on the VLM path) and masks them after the span refill, since the
 refill copies from `input_ids` and masking them first would bring every extra id inside a completion span back as a
 trainable target.
+
+The offline label bake (`prepare_dataset.py`, `_completion_only_labels`) calls `resolve_spans_or_warn` and
+`build_span_labels` directly on `list[int]` and applies the same `extra_ignore_token_ids` mask after the refill.
 
 The packed and padding-free collators instead mask each sequence separately, copying spans out of
 `labels` so that a document boundary keeps its own masking. The bake takes its policy from the

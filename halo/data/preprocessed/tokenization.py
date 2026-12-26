@@ -75,6 +75,9 @@ def _completion_only_labels(
 ) -> list[int]:
     """By the span rule every runtime collator labels through, so a baked row masks exactly like an untouched one;
     ``span_policy`` is that collator's, ``extra_ignore_token_ids`` (image tokens) are masked on top."""
+    # A torch- or numpy-formatted dataset hands its rows over as arrays.
+    if not isinstance(input_ids, list):
+        input_ids = input_ids.tolist() if hasattr(input_ids, "tolist") else list(input_ids)
     if not input_ids:
         return []
     spans = resolve_spans_or_warn(

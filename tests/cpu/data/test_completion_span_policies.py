@@ -6,6 +6,7 @@ per span. Under both, another role's turn ends a span where the bounds name the 
 
 import warnings
 
+import numpy as np
 import pytest
 import torch
 
@@ -284,6 +285,18 @@ def test_offline_completion_only_labels_match_batch_masking(span_policy, row, ex
     assert [str(w.message) for w in baked_warnings] == [str(w.message) for w in expected_warnings]
     if not row:
         assert not baked_warnings, f"empty row must not warn: {[str(w.message) for w in baked_warnings]}"
+
+
+@pytest.mark.parametrize("row", [[], [U, M1, M2, A, A, EOS]], ids=["empty", "non_empty"])
+def test_offline_completion_only_labels_accept_torch_and_numpy_rows(row):
+    """A dataset formatted as torch or numpy hands rows to ``_completion_only_labels`` as arrays."""
+    tok = _MarkerTokenizer()
+    eos = frozenset({EOS})
+    expected = _completion_only_labels(row, tok, "<marker>", [M1, M2], eos, span_policy=PADDED_SPAN_POLICY)
+    for array in (torch.tensor(row, dtype=torch.long), np.array(row, dtype=np.int64)):
+        assert (
+            _completion_only_labels(array, tok, "<marker>", [M1, M2], eos, span_policy=PADDED_SPAN_POLICY) == expected
+        )
 
 
 if __name__ == "__main__":
